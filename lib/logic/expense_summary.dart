@@ -10,6 +10,9 @@ class DailyGroup {
   int get total => totalAmount(expenses);
 }
 
+/// 날짜에서 연·월만 남긴다. (2026-10-03 → 2026-10-01)
+DateTime monthOf(DateTime date) => DateTime(date.year, date.month);
+
 /// 금액 합계.
 int totalAmount(Iterable<Expense> expenses) =>
     expenses.fold(0, (sum, expense) => sum + expense.amount);

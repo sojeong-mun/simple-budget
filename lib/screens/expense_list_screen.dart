@@ -3,6 +3,7 @@ import 'package:study_app/data/expense_repository.dart';
 import 'package:study_app/logic/expense_summary.dart';
 import 'package:study_app/models/expense.dart';
 import 'package:study_app/screens/expense_form_screen.dart';
+import 'package:study_app/screens/stats_screen.dart';
 import 'package:study_app/widgets/day_header.dart';
 import 'package:study_app/widgets/expense_tile.dart';
 import 'package:study_app/widgets/month_summary_header.dart';
@@ -29,11 +30,24 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
   late final List<Expense> _expenses = widget.repository.getAll()
     ..sort(_newestFirst);
 
-  late DateTime _month = _monthOf(widget.initialMonth ?? DateTime.now());
+  late DateTime _month = monthOf(widget.initialMonth ?? DateTime.now());
 
   void _moveMonth(int delta) {
     // DateTime은 13월 → 다음 해 1월, 0월 → 전년 12월로 알아서 넘겨준다.
     setState(() => _month = DateTime(_month.year, _month.month + delta));
+  }
+
+  void _openStats() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => StatsScreen(
+          // 통계 화면은 보기 전용 → 수정할 수 없는 복사본을 넘긴다.
+          expenses: List.unmodifiable(_expenses),
+          initialMonth: _month,
+        ),
+      ),
+    );
   }
 
   Future<void> _addExpense() async {
@@ -49,7 +63,7 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
       _expenses
         ..add(added)
         ..sort(_newestFirst);
-      _month = _monthOf(added.date);
+      _month = monthOf(added.date);
     });
   }
 
@@ -68,7 +82,7 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
       final index = _expenses.indexWhere((e) => e.id == edited.id);
       _expenses[index] = edited;
       _expenses.sort(_newestFirst);
-      _month = _monthOf(edited.date);
+      _month = monthOf(edited.date);
     });
   }
 
@@ -104,10 +118,19 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
   @override
   Widget build(BuildContext context) {
     final monthExpenses = expensesInMonth(_expenses, _month);
-    final isLatestMonth = !_month.isBefore(_monthOf(DateTime.now()));
+    final isLatestMonth = !_month.isBefore(monthOf(DateTime.now()));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('가계부')),
+      appBar: AppBar(
+        title: const Text('가계부'),
+        actions: [
+          IconButton(
+            onPressed: _openStats,
+            tooltip: '통계',
+            icon: const Icon(Icons.bar_chart),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           MonthSummaryHeader(
@@ -159,9 +182,6 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
     );
   }
 }
-
-/// 날짜에서 연·월만 남긴다. (2026-10-03 → 2026-10-01)
-DateTime _monthOf(DateTime date) => DateTime(date.year, date.month);
 
 /// 날짜 최신순. 날짜가 같으면 나중에 기록한 지출이 위로.
 int _newestFirst(Expense a, Expense b) {

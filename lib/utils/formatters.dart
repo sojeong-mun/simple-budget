@@ -8,6 +8,10 @@ final _wonFormat = NumberFormat.decimalPattern('ko');
 /// 9000 → '9,000원'
 String formatWon(int amount) => '${_wonFormat.format(amount)}원';
 
+/// (3000, 9000) → '33%'. 전체가 0이면 '0%'.
+String formatPercent(int part, int total) =>
+    total == 0 ? '0%' : '${(part * 100 / total).round()}%';
+
 /// 2026-10 → '2026년 10월'
 String formatMonth(DateTime month) => DateFormat('y년 M월', 'ko').format(month);
 

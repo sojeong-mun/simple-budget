@@ -11,6 +11,13 @@ void main() {
     expect(formatWon(1234567), '1,234,567원');
   });
 
+  test('비율은 반올림한 정수 %, 전체가 0이면 0%', () {
+    expect(formatPercent(3000, 9000), '33%');
+    expect(formatPercent(6000, 9000), '67%');
+    expect(formatPercent(9000, 9000), '100%');
+    expect(formatPercent(0, 0), '0%');
+  });
+
   test('월 표시', () {
     expect(formatMonth(DateTime(2026, 10)), '2026년 10월');
   });
