@@ -5,6 +5,7 @@ class Expense {
     required this.title,
     required this.amount,
     required this.date,
+    required this.createdAt,
     this.memo,
   });
 
@@ -20,10 +21,14 @@ class Expense {
   /// 지출한 날짜.
   final DateTime date;
 
+  /// 앱에 처음 기록한 시각. 같은 날짜 안에서 정렬할 때 쓴다.
+  final DateTime createdAt;
+
   /// 메모. 입력하지 않아도 되므로 null을 허용한다.
   final String? memo;
 
   @override
   String toString() =>
-      'Expense(id: $id, title: $title, amount: $amount, date: $date, memo: $memo)';
+      'Expense(id: $id, title: $title, amount: $amount, date: $date, '
+      'createdAt: $createdAt, memo: $memo)';
 }

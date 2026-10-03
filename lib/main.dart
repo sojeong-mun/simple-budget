@@ -16,7 +16,7 @@ class LedgerApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.green),
       ),
-      home: ExpenseListScreen(expenses: sampleExpenses),
+      home: ExpenseListScreen(initialExpenses: sampleExpenses),
     );
   }
 }

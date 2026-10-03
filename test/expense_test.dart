@@ -8,6 +8,7 @@ void main() {
       title: '점심',
       amount: 9000,
       date: DateTime(2026, 10, 3),
+      createdAt: DateTime(2026, 10, 3, 12, 30),
       memo: '회사 근처',
     );
 
@@ -15,6 +16,7 @@ void main() {
     expect(expense.title, '점심');
     expect(expense.amount, 9000);
     expect(expense.date, DateTime(2026, 10, 3));
+    expect(expense.createdAt, DateTime(2026, 10, 3, 12, 30));
     expect(expense.memo, '회사 근처');
   });
 
@@ -24,6 +26,7 @@ void main() {
       title: '커피',
       amount: 4500,
       date: DateTime(2026, 10, 3),
+      createdAt: DateTime(2026, 10, 3, 13),
     );
 
     expect(expense.memo, isNull);

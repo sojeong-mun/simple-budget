@@ -3,9 +3,12 @@ import 'package:study_app/models/expense.dart';
 
 /// 지출 목록의 한 줄.
 class ExpenseTile extends StatelessWidget {
-  const ExpenseTile({super.key, required this.expense});
+  const ExpenseTile({super.key, required this.expense, this.onTap});
 
   final Expense expense;
+
+  /// 줄을 눌렀을 때 실행할 동작.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -19,6 +22,7 @@ class ExpenseTile extends StatelessWidget {
         '${expense.amount}원',
         style: Theme.of(context).textTheme.titleMedium,
       ),
+      onTap: onTap,
     );
   }
 }
