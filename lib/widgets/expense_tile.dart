@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:study_app/models/expense.dart';
+import 'package:study_app/utils/category_style.dart';
 import 'package:study_app/utils/formatters.dart';
 
 /// 지출 목록의 한 줄. 날짜는 위의 [DayHeader]에 표시하므로 여기선 생략한다.
@@ -13,11 +14,13 @@ class ExpenseTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final category = expense.category.label;
     final memo = expense.memo;
 
     return ListTile(
+      leading: CircleAvatar(child: Icon(categoryIcon(expense.category))),
       title: Text(expense.title),
-      subtitle: memo == null ? null : Text(memo),
+      subtitle: Text(memo == null ? category : '$category · $memo'),
       trailing: Text(
         formatWon(expense.amount),
         style: Theme.of(context).textTheme.titleMedium,

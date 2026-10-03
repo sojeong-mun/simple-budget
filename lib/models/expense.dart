@@ -1,3 +1,5 @@
+import 'package:study_app/models/expense_category.dart';
+
 /// 지출 한 건을 나타내는 데이터 모델.
 class Expense {
   const Expense({
@@ -6,6 +8,7 @@ class Expense {
     required this.amount,
     required this.date,
     required this.createdAt,
+    this.category = ExpenseCategory.etc,
     this.memo,
   });
 
@@ -17,6 +20,8 @@ class Expense {
       amount: map['amount'] as int,
       date: DateTime.parse(map['date'] as String),
       createdAt: DateTime.parse(map['createdAt'] as String),
+      // 6단계 이전에 저장한 데이터에는 category가 없다 → 기타로 읽는다.
+      category: ExpenseCategory.fromName(map['category'] as String?),
       memo: map['memo'] as String?,
     );
   }
@@ -36,6 +41,9 @@ class Expense {
   /// 앱에 처음 기록한 시각. 같은 날짜 안에서 정렬할 때 쓴다.
   final DateTime createdAt;
 
+  /// 카테고리. 지정하지 않으면 기타.
+  final ExpenseCategory category;
+
   /// 메모. 입력하지 않아도 되므로 null을 허용한다.
   final String? memo;
 
@@ -47,6 +55,7 @@ class Expense {
       'amount': amount,
       'date': date.toIso8601String(),
       'createdAt': createdAt.toIso8601String(),
+      'category': category.name,
       'memo': memo,
     };
   }
@@ -54,5 +63,5 @@ class Expense {
   @override
   String toString() =>
       'Expense(id: $id, title: $title, amount: $amount, date: $date, '
-      'createdAt: $createdAt, memo: $memo)';
+      'createdAt: $createdAt, category: ${category.name}, memo: $memo)';
 }

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:study_app/data/hive_expense_repository.dart';
 import 'package:study_app/models/expense.dart';
+import 'package:study_app/models/expense_category.dart';
 
 final _lunch = Expense(
   id: 'a1',
@@ -11,6 +12,7 @@ final _lunch = Expense(
   amount: 9000,
   date: DateTime(2026, 10, 3),
   createdAt: DateTime(2026, 10, 3, 12, 30),
+  category: ExpenseCategory.food,
   memo: '회사 근처',
 );
 
@@ -41,6 +43,7 @@ void main() {
     expect(saved.amount, 9000);
     expect(saved.date, DateTime(2026, 10, 3));
     expect(saved.createdAt, DateTime(2026, 10, 3, 12, 30));
+    expect(saved.category, ExpenseCategory.food);
     expect(saved.memo, '회사 근처');
   });
 

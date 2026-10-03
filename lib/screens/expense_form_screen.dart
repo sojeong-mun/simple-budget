@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:study_app/models/expense.dart';
+import 'package:study_app/models/expense_category.dart';
+import 'package:study_app/utils/category_style.dart';
 import 'package:study_app/utils/formatters.dart';
 
 /// 지출 추가·수정 화면.
@@ -22,6 +24,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   late final TextEditingController _amountController;
   late final TextEditingController _memoController;
   late DateTime _date;
+  late ExpenseCategory _category;
 
   bool get _isEditing => widget.expense != null;
 
@@ -35,6 +38,8 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     );
     _memoController = TextEditingController(text: expense?.memo);
     _date = expense?.date ?? DateUtils.dateOnly(DateTime.now());
+    // 새 지출은 가장 자주 쓰는 식비를 미리 선택해 둔다.
+    _category = expense?.category ?? ExpenseCategory.food;
   }
 
   @override
@@ -69,6 +74,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
       amount: int.parse(_amountController.text),
       date: _date,
       createdAt: widget.expense?.createdAt ?? DateTime.now(),
+      category: _category,
       memo: memo.isEmpty ? null : memo,
     );
     Navigator.pop(context, expense);
@@ -106,6 +112,23 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
               ],
               textInputAction: TextInputAction.next,
               validator: _validateAmount,
+            ),
+            const SizedBox(height: 16),
+            Text('카테고리', style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final category in ExpenseCategory.values)
+                  ChoiceChip(
+                    avatar: Icon(categoryIcon(category), size: 18),
+                    label: Text(category.label),
+                    showCheckmark: false,
+                    selected: _category == category,
+                    onSelected: (_) => setState(() => _category = category),
+                  ),
+              ],
             ),
             const SizedBox(height: 8),
             ListTile(

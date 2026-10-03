@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:study_app/models/expense.dart';
+import 'package:study_app/models/expense_category.dart';
 import 'package:study_app/screens/expense_list_screen.dart';
 
 import 'fakes/fake_expense_repository.dart';
@@ -14,6 +15,7 @@ final _lunch = Expense(
   amount: 9000,
   date: DateTime(2026, 10, 3),
   createdAt: DateTime(2026, 10, 3, 12, 30),
+  category: ExpenseCategory.food,
   memo: '회사 근처',
 );
 final _coffee = Expense(
@@ -34,6 +36,12 @@ final _septemberMovie = Expense(
 /// 화면 위쪽에 있을수록 작은 값.
 double _topOf(WidgetTester tester, String text) =>
     tester.getTopLeft(find.text(text)).dy;
+
+/// 입력 화면의 저장 버튼이 화면 밖에 있을 수 있으므로 보이게 스크롤한 뒤 누른다.
+Future<void> _tapSave(WidgetTester tester) async {
+  await tester.ensureVisible(find.text('저장'));
+  await tester.tap(find.text('저장'));
+}
 
 /// 가짜 저장소에 [expenses]를 넣고 목록 화면을 띄운다. 저장 결과 확인용으로 저장소를 돌려준다.
 ///
@@ -62,8 +70,24 @@ void main() {
     expect(find.text('10월 3일 (토)'), findsOneWidget);
     expect(find.text('10월 2일 (금)'), findsOneWidget);
     expect(find.text('점심'), findsOneWidget);
-    expect(find.text('회사 근처'), findsOneWidget);
+    expect(find.text('식비 · 회사 근처'), findsOneWidget);
     expect(find.text('커피'), findsOneWidget);
+    expect(find.text('기타'), findsOneWidget); // 카테고리 미지정 → 기타
+  });
+
+  testWidgets('추가할 때 고른 카테고리가 목록과 저장소에 반영된다', (tester) async {
+    final repository = await _pumpScreen(tester, []);
+
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, '내용'), '버스');
+    await tester.enterText(find.widgetWithText(TextFormField, '금액'), '1500');
+    await tester.tap(find.widgetWithText(ChoiceChip, '교통'));
+    await _tapSave(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.text('교통'), findsOneWidget);
+    expect(repository.items.values.single.category, ExpenseCategory.transport);
   });
 
   testWidgets('월 합계와 날짜별 합계가 표시된다', (tester) async {
@@ -156,7 +180,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextFormField, '내용'), '서브웨이');
     await tester.enterText(find.widgetWithText(TextFormField, '금액'), '9000');
-    await tester.tap(find.text('저장'));
+    await _tapSave(tester);
     await tester.pumpAndSettle();
 
     expect(_topOf(tester, '서브웨이'), lessThan(_topOf(tester, '점심')));
@@ -171,7 +195,7 @@ void main() {
 
     await tester.enterText(find.widgetWithText(TextFormField, '내용'), '택시');
     await tester.enterText(find.widgetWithText(TextFormField, '금액'), '12000');
-    await tester.tap(find.text('저장'));
+    await _tapSave(tester);
     await tester.pumpAndSettle();
 
     expect(find.text('택시'), findsOneWidget);
@@ -194,7 +218,7 @@ void main() {
     );
 
     await tester.enterText(amountField, '11000');
-    await tester.tap(find.text('저장'));
+    await _tapSave(tester);
     await tester.pumpAndSettle();
 
     expect(find.text('11,000원'), findsWidgets);
