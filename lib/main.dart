@@ -50,6 +50,13 @@ class LedgerApp extends StatelessWidget {
       locale: const Locale('ko'),
       supportedLocales: const [Locale('ko')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      // 모든 화면을 폰 하단 내비게이션 바 위쪽에만 그린다.
+      // (Android 15+는 앱이 화면 끝까지 그려져서 버튼이 내비게이션 바에 가려진다.)
+      // 위쪽 상태 표시줄은 각 화면의 AppBar가 알아서 피한다.
+      builder: (context, child) => ColoredBox(
+        color: AppColors.background,
+        child: SafeArea(top: false, child: child!),
+      ),
       home: ExpenseListScreen(
         repository: repository,
         budgetRepository: budgetRepository,
