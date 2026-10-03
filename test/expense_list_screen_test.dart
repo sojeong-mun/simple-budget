@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:study_app/models/expense.dart';
 import 'package:study_app/screens/expense_list_screen.dart';
 
 import 'fakes/fake_expense_repository.dart';
+
+final _october = DateTime(2026, 10);
 
 final _lunch = Expense(
   id: 'a1',
@@ -20,43 +23,97 @@ final _coffee = Expense(
   date: DateTime(2026, 10, 2),
   createdAt: DateTime(2026, 10, 2, 9),
 );
+final _septemberMovie = Expense(
+  id: 'a3',
+  title: '영화',
+  amount: 15000,
+  date: DateTime(2026, 9, 20),
+  createdAt: DateTime(2026, 9, 20, 20),
+);
 
 /// 화면 위쪽에 있을수록 작은 값.
 double _topOf(WidgetTester tester, String text) =>
     tester.getTopLeft(find.text(text)).dy;
 
 /// 가짜 저장소에 [expenses]를 넣고 목록 화면을 띄운다. 저장 결과 확인용으로 저장소를 돌려준다.
+///
+/// [month]를 생략하면 이번 달(실제 오늘 기준)을 보여준다.
 Future<FakeExpenseRepository> _pumpScreen(
   WidgetTester tester,
-  List<Expense> expenses,
-) async {
+  List<Expense> expenses, {
+  DateTime? month,
+}) async {
   final repository = FakeExpenseRepository(expenses);
   await tester.pumpWidget(
-    MaterialApp(home: ExpenseListScreen(repository: repository)),
+    MaterialApp(
+      home: ExpenseListScreen(repository: repository, initialMonth: month),
+    ),
   );
   return repository;
 }
 
 void main() {
-  testWidgets('지출 목록에 내용·날짜·메모·금액이 표시된다', (tester) async {
-    await _pumpScreen(tester, [_lunch, _coffee]);
+  setUpAll(() => initializeDateFormatting('ko'));
 
+  testWidgets('선택한 달의 지출이 날짜별로 묶여 표시된다', (tester) async {
+    await _pumpScreen(tester, [_lunch, _coffee], month: _october);
+
+    expect(find.text('2026년 10월'), findsOneWidget);
+    expect(find.text('10월 3일 (토)'), findsOneWidget);
+    expect(find.text('10월 2일 (금)'), findsOneWidget);
     expect(find.text('점심'), findsOneWidget);
-    expect(find.text('10월 3일 · 회사 근처'), findsOneWidget);
-    expect(find.text('9000원'), findsOneWidget);
+    expect(find.text('회사 근처'), findsOneWidget);
     expect(find.text('커피'), findsOneWidget);
-    expect(find.text('10월 2일'), findsOneWidget);
-    expect(find.text('4500원'), findsOneWidget);
   });
 
-  testWidgets('지출이 없으면 안내 문구가 표시된다', (tester) async {
+  testWidgets('월 합계와 날짜별 합계가 표시된다', (tester) async {
+    await _pumpScreen(tester, [
+      _lunch,
+      _coffee,
+      _septemberMovie,
+    ], month: _october);
+
+    // 월 합계 = 9,000 + 4,500 (9월 영화 제외)
+    expect(find.text('13,500원'), findsOneWidget);
+    // 10/3 합계(제목줄) + 점심 금액(줄) = 9,000원 2개
+    expect(find.text('9,000원'), findsNWidgets(2));
+    expect(find.text('15,000원'), findsNothing);
+  });
+
+  testWidgets('이전 달 버튼으로 다른 달의 지출을 볼 수 있다', (tester) async {
+    await _pumpScreen(tester, [_lunch, _septemberMovie], month: _october);
+    expect(find.text('영화'), findsNothing);
+
+    await tester.tap(find.byTooltip('이전 달'));
+    await tester.pump();
+
+    expect(find.text('2026년 9월'), findsOneWidget);
+    expect(find.text('영화'), findsOneWidget);
+    expect(find.text('점심'), findsNothing);
+
+    await tester.tap(find.byTooltip('다음 달'));
+    await tester.pump();
+    expect(find.text('2026년 10월'), findsOneWidget);
+  });
+
+  testWidgets('지출이 없는 달은 안내 문구와 0원이 표시된다', (tester) async {
+    await _pumpScreen(tester, [], month: _october);
+
+    expect(find.text('이 달에 기록된 지출이 없어요'), findsOneWidget);
+    expect(find.text('0원'), findsOneWidget);
+  });
+
+  testWidgets('이번 달에서는 다음 달 버튼이 비활성화된다', (tester) async {
     await _pumpScreen(tester, []);
 
-    expect(find.text('아직 기록된 지출이 없어요'), findsOneWidget);
+    final nextButton = tester.widget<IconButton>(
+      find.widgetWithIcon(IconButton, Icons.chevron_right),
+    );
+    expect(nextButton.onPressed, isNull);
   });
 
   testWidgets('목록은 날짜 최신순으로 정렬된다', (tester) async {
-    await _pumpScreen(tester, [_coffee, _lunch]);
+    await _pumpScreen(tester, [_coffee, _lunch], month: _october);
 
     expect(_topOf(tester, '점심'), lessThan(_topOf(tester, '커피')));
   });
@@ -77,7 +134,7 @@ void main() {
         date: DateTime(2026, 10, 3),
         createdAt: DateTime(2026, 10, 3, 19),
       ),
-    ]);
+    ], month: _october);
 
     // id 글자 순서(z > a)와 상관없이 기록 시각으로 정렬되어야 한다.
     expect(_topOf(tester, '저녁'), lessThan(_topOf(tester, '아침')));
@@ -118,12 +175,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('택시'), findsOneWidget);
-    expect(find.text('12000원'), findsOneWidget);
+    // 줄 금액 + 날짜 합계 + 월 합계
+    expect(find.text('12,000원'), findsNWidgets(3));
     expect(repository.items.values.single.title, '택시');
   });
 
   testWidgets('줄을 누르면 기존 값으로 수정되고 저장소에도 반영된다', (tester) async {
-    final repository = await _pumpScreen(tester, [_lunch]);
+    final repository = await _pumpScreen(tester, [_lunch], month: _october);
 
     await tester.tap(find.text('점심'));
     await tester.pumpAndSettle();
@@ -139,18 +197,22 @@ void main() {
     await tester.tap(find.text('저장'));
     await tester.pumpAndSettle();
 
-    expect(find.text('11000원'), findsOneWidget);
-    expect(find.text('9000원'), findsNothing);
+    expect(find.text('11,000원'), findsWidgets);
+    expect(find.text('9,000원'), findsNothing);
     expect(repository.items['a1']!.amount, 11000);
   });
 
   testWidgets('왼쪽으로 밀면 삭제되고, 되돌리기로 복구된다 (저장소 포함)', (tester) async {
-    final repository = await _pumpScreen(tester, [_lunch, _coffee]);
+    final repository = await _pumpScreen(tester, [
+      _lunch,
+      _coffee,
+    ], month: _october);
 
     await tester.drag(find.text('점심'), const Offset(-500, 0));
     await tester.pumpAndSettle();
     expect(find.text('점심'), findsNothing);
     expect(find.text('점심 삭제됨'), findsOneWidget);
+    expect(find.text('4,500원'), findsNWidgets(3)); // 월 합계도 줄어든다
     expect(repository.items.containsKey('a1'), isFalse);
 
     await tester.tap(find.text('되돌리기'));

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:study_app/screens/expense_form_screen.dart';
 
 void main() {
+  setUpAll(() => initializeDateFormatting('ko'));
+
   testWidgets('내용·금액이 비어 있으면 저장되지 않고 안내 문구가 나온다', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: ExpenseFormScreen()));
 

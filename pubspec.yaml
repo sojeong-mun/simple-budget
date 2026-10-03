@@ -36,6 +36,9 @@ dependencies:
   cupertino_icons: ^1.0.8
   hive_ce: ^2.20.1
   hive_ce_flutter: ^2.4.0
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.3
 
 dev_dependencies:
   flutter_test:

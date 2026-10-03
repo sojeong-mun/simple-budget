@@ -1,14 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:study_app/data/expense_repository.dart';
+import 'package:study_app/logic/expense_summary.dart';
 import 'package:study_app/models/expense.dart';
 import 'package:study_app/screens/expense_form_screen.dart';
+import 'package:study_app/widgets/day_header.dart';
 import 'package:study_app/widgets/expense_tile.dart';
+import 'package:study_app/widgets/month_summary_header.dart';
 
-/// 지출 목록 화면. 추가·수정·삭제를 처리하고 저장소에 반영한다.
+/// 지출 목록 화면. 선택한 달의 지출을 날짜별로 묶어 보여주고,
+/// 추가·수정·삭제를 저장소에 반영한다.
 class ExpenseListScreen extends StatefulWidget {
-  const ExpenseListScreen({super.key, required this.repository});
+  const ExpenseListScreen({
+    super.key,
+    required this.repository,
+    this.initialMonth,
+  });
 
   final ExpenseRepository repository;
+
+  /// 처음 보여줄 달. null이면 이번 달. (테스트에서 날짜를 고정할 때 사용)
+  final DateTime? initialMonth;
 
   @override
   State<ExpenseListScreen> createState() => _ExpenseListScreenState();
@@ -17,6 +28,13 @@ class ExpenseListScreen extends StatefulWidget {
 class _ExpenseListScreenState extends State<ExpenseListScreen> {
   late final List<Expense> _expenses = widget.repository.getAll()
     ..sort(_newestFirst);
+
+  late DateTime _month = _monthOf(widget.initialMonth ?? DateTime.now());
+
+  void _moveMonth(int delta) {
+    // DateTime은 13월 → 다음 해 1월, 0월 → 전년 12월로 알아서 넘겨준다.
+    setState(() => _month = DateTime(_month.year, _month.month + delta));
+  }
 
   Future<void> _addExpense() async {
     final added = await Navigator.push<Expense>(
@@ -31,6 +49,7 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
       _expenses
         ..add(added)
         ..sort(_newestFirst);
+      _month = _monthOf(added.date);
     });
   }
 
@@ -49,6 +68,7 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
       final index = _expenses.indexWhere((e) => e.id == edited.id);
       _expenses[index] = edited;
       _expenses.sort(_newestFirst);
+      _month = _monthOf(edited.date);
     });
   }
 
@@ -83,36 +103,37 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final monthExpenses = expensesInMonth(_expenses, _month);
+    final isLatestMonth = !_month.isBefore(_monthOf(DateTime.now()));
 
     return Scaffold(
       appBar: AppBar(title: const Text('가계부')),
-      body: _expenses.isEmpty
-          ? const Center(child: Text('아직 기록된 지출이 없어요'))
-          : ListView.separated(
-              // 마지막 줄이 + 버튼에 가려지지 않도록 아래 여백을 둔다.
-              padding: const EdgeInsets.only(bottom: 88),
-              itemCount: _expenses.length,
-              separatorBuilder: (context, index) => const Divider(height: 1),
-              itemBuilder: (context, index) {
-                final expense = _expenses[index];
-                return Dismissible(
-                  key: ValueKey(expense.id),
-                  direction: DismissDirection.endToStart,
-                  background: Container(
-                    color: colors.error,
-                    alignment: Alignment.centerRight,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Icon(Icons.delete, color: colors.onError),
+      body: Column(
+        children: [
+          MonthSummaryHeader(
+            month: _month,
+            total: totalAmount(monthExpenses),
+            onPrevious: () => _moveMonth(-1),
+            onNext: isLatestMonth ? null : () => _moveMonth(1),
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: monthExpenses.isEmpty
+                ? const Center(child: Text('이 달에 기록된 지출이 없어요'))
+                : ListView(
+                    // 마지막 줄이 + 버튼에 가려지지 않도록 아래 여백을 둔다.
+                    padding: const EdgeInsets.only(bottom: 88),
+                    children: [
+                      for (final group in groupByDay(monthExpenses)) ...[
+                        DayHeader(date: group.date, total: group.total),
+                        for (final expense in group.expenses)
+                          _buildTile(expense),
+                      ],
+                    ],
                   ),
-                  onDismissed: (_) => _deleteExpense(expense),
-                  child: ExpenseTile(
-                    expense: expense,
-                    onTap: () => _editExpense(expense),
-                  ),
-                );
-              },
-            ),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: _addExpense,
         tooltip: '지출 추가',
@@ -120,7 +141,27 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
       ),
     );
   }
+
+  Widget _buildTile(Expense expense) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Dismissible(
+      key: ValueKey(expense.id),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        color: colors.error,
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Icon(Icons.delete, color: colors.onError),
+      ),
+      onDismissed: (_) => _deleteExpense(expense),
+      child: ExpenseTile(expense: expense, onTap: () => _editExpense(expense)),
+    );
+  }
 }
+
+/// 날짜에서 연·월만 남긴다. (2026-10-03 → 2026-10-01)
+DateTime _monthOf(DateTime date) => DateTime(date.year, date.month);
 
 /// 날짜 최신순. 날짜가 같으면 나중에 기록한 지출이 위로.
 int _newestFirst(Expense a, Expense b) {

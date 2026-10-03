@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:study_app/models/expense.dart';
+import 'package:study_app/utils/formatters.dart';
 
 /// 지출 추가·수정 화면.
 ///
@@ -111,7 +112,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.calendar_today),
               title: const Text('날짜'),
-              trailing: Text('${_date.year}년 ${_date.month}월 ${_date.day}일'),
+              trailing: Text(formatFullDate(_date)),
               onTap: _pickDate,
             ),
             const SizedBox(height: 8),
