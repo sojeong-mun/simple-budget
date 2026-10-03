@@ -1,21 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:study_app/data/expense_repository.dart';
 import 'package:study_app/models/expense.dart';
 import 'package:study_app/screens/expense_form_screen.dart';
 import 'package:study_app/widgets/expense_tile.dart';
 
-/// 지출 목록 화면. 추가·수정·삭제를 처리한다.
+/// 지출 목록 화면. 추가·수정·삭제를 처리하고 저장소에 반영한다.
 class ExpenseListScreen extends StatefulWidget {
-  const ExpenseListScreen({super.key, required this.initialExpenses});
+  const ExpenseListScreen({super.key, required this.repository});
 
-  /// 화면을 처음 열 때 보여줄 지출 목록.
-  final List<Expense> initialExpenses;
+  final ExpenseRepository repository;
 
   @override
   State<ExpenseListScreen> createState() => _ExpenseListScreenState();
 }
 
 class _ExpenseListScreenState extends State<ExpenseListScreen> {
-  late final List<Expense> _expenses = [...widget.initialExpenses]
+  late final List<Expense> _expenses = widget.repository.getAll()
     ..sort(_newestFirst);
 
   Future<void> _addExpense() async {
@@ -23,8 +23,10 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
       context,
       MaterialPageRoute(builder: (context) => const ExpenseFormScreen()),
     );
-    if (added == null || !mounted) return;
+    if (added == null) return;
 
+    await widget.repository.save(added);
+    if (!mounted) return;
     setState(() {
       _expenses
         ..add(added)
@@ -39,8 +41,10 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
         builder: (context) => ExpenseFormScreen(expense: expense),
       ),
     );
-    if (edited == null || !mounted) return;
+    if (edited == null) return;
 
+    await widget.repository.save(edited);
+    if (!mounted) return;
     setState(() {
       final index = _expenses.indexWhere((e) => e.id == edited.id);
       _expenses[index] = edited;
@@ -48,7 +52,8 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
     });
   }
 
-  void _deleteExpense(Expense expense) {
+  Future<void> _deleteExpense(Expense expense) async {
+    // Dismissible로 밀어낸 줄은 바로 목록에서 빼야 하므로 화면부터 갱신한다.
     setState(() => _expenses.remove(expense));
 
     ScaffoldMessenger.of(context)
@@ -58,14 +63,22 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
           content: Text('${expense.title} 삭제됨'),
           action: SnackBarAction(
             label: '되돌리기',
-            onPressed: () => setState(() {
-              _expenses
-                ..add(expense)
-                ..sort(_newestFirst);
-            }),
+            onPressed: () => _restoreExpense(expense),
           ),
         ),
       );
+
+    await widget.repository.delete(expense.id);
+  }
+
+  Future<void> _restoreExpense(Expense expense) async {
+    await widget.repository.save(expense);
+    if (!mounted) return;
+    setState(() {
+      _expenses
+        ..add(expense)
+        ..sort(_newestFirst);
+    });
   }
 
   @override

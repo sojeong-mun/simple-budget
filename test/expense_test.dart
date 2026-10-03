@@ -31,4 +31,36 @@ void main() {
 
     expect(expense.memo, isNull);
   });
+
+  test('toMap → fromMap 변환 후에도 값이 같다', () {
+    final original = Expense(
+      id: 'a1',
+      title: '점심',
+      amount: 9000,
+      date: DateTime(2026, 10, 3),
+      createdAt: DateTime(2026, 10, 3, 12, 30, 15),
+      memo: '회사 근처',
+    );
+
+    final restored = Expense.fromMap(original.toMap());
+
+    expect(restored.id, original.id);
+    expect(restored.title, original.title);
+    expect(restored.amount, original.amount);
+    expect(restored.date, original.date);
+    expect(restored.createdAt, original.createdAt);
+    expect(restored.memo, original.memo);
+  });
+
+  test('memo가 null이어도 변환된다', () {
+    final original = Expense(
+      id: 'a2',
+      title: '커피',
+      amount: 4500,
+      date: DateTime(2026, 10, 3),
+      createdAt: DateTime(2026, 10, 3, 13),
+    );
+
+    expect(Expense.fromMap(original.toMap()).memo, isNull);
+  });
 }

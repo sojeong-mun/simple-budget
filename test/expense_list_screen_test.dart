@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:study_app/models/expense.dart';
 import 'package:study_app/screens/expense_list_screen.dart';
 
+import 'fakes/fake_expense_repository.dart';
+
 final _lunch = Expense(
   id: 'a1',
   title: '점심',
@@ -23,10 +25,16 @@ final _coffee = Expense(
 double _topOf(WidgetTester tester, String text) =>
     tester.getTopLeft(find.text(text)).dy;
 
-Future<void> _pumpScreen(WidgetTester tester, List<Expense> expenses) {
-  return tester.pumpWidget(
-    MaterialApp(home: ExpenseListScreen(initialExpenses: expenses)),
+/// 가짜 저장소에 [expenses]를 넣고 목록 화면을 띄운다. 저장 결과 확인용으로 저장소를 돌려준다.
+Future<FakeExpenseRepository> _pumpScreen(
+  WidgetTester tester,
+  List<Expense> expenses,
+) async {
+  final repository = FakeExpenseRepository(expenses);
+  await tester.pumpWidget(
+    MaterialApp(home: ExpenseListScreen(repository: repository)),
   );
+  return repository;
 }
 
 void main() {
@@ -97,8 +105,8 @@ void main() {
     expect(_topOf(tester, '서브웨이'), lessThan(_topOf(tester, '점심')));
   });
 
-  testWidgets('+ 버튼으로 지출을 추가할 수 있다', (tester) async {
-    await _pumpScreen(tester, []);
+  testWidgets('+ 버튼으로 지출을 추가하면 저장소에도 저장된다', (tester) async {
+    final repository = await _pumpScreen(tester, []);
 
     await tester.tap(find.byIcon(Icons.add));
     await tester.pumpAndSettle();
@@ -111,10 +119,11 @@ void main() {
 
     expect(find.text('택시'), findsOneWidget);
     expect(find.text('12000원'), findsOneWidget);
+    expect(repository.items.values.single.title, '택시');
   });
 
-  testWidgets('줄을 누르면 기존 값으로 수정할 수 있다', (tester) async {
-    await _pumpScreen(tester, [_lunch]);
+  testWidgets('줄을 누르면 기존 값으로 수정되고 저장소에도 반영된다', (tester) async {
+    final repository = await _pumpScreen(tester, [_lunch]);
 
     await tester.tap(find.text('점심'));
     await tester.pumpAndSettle();
@@ -132,18 +141,21 @@ void main() {
 
     expect(find.text('11000원'), findsOneWidget);
     expect(find.text('9000원'), findsNothing);
+    expect(repository.items['a1']!.amount, 11000);
   });
 
-  testWidgets('왼쪽으로 밀면 삭제되고, 되돌리기로 복구된다', (tester) async {
-    await _pumpScreen(tester, [_lunch, _coffee]);
+  testWidgets('왼쪽으로 밀면 삭제되고, 되돌리기로 복구된다 (저장소 포함)', (tester) async {
+    final repository = await _pumpScreen(tester, [_lunch, _coffee]);
 
     await tester.drag(find.text('점심'), const Offset(-500, 0));
     await tester.pumpAndSettle();
     expect(find.text('점심'), findsNothing);
     expect(find.text('점심 삭제됨'), findsOneWidget);
+    expect(repository.items.containsKey('a1'), isFalse);
 
     await tester.tap(find.text('되돌리기'));
     await tester.pumpAndSettle();
     expect(find.text('점심'), findsOneWidget);
+    expect(repository.items.containsKey('a1'), isTrue);
   });
 }

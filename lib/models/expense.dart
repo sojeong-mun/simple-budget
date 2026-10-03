@@ -9,6 +9,18 @@ class Expense {
     this.memo,
   });
 
+  /// [toMap]으로 저장한 Map을 다시 Expense로 만든다.
+  factory Expense.fromMap(Map<dynamic, dynamic> map) {
+    return Expense(
+      id: map['id'] as String,
+      title: map['title'] as String,
+      amount: map['amount'] as int,
+      date: DateTime.parse(map['date'] as String),
+      createdAt: DateTime.parse(map['createdAt'] as String),
+      memo: map['memo'] as String?,
+    );
+  }
+
   /// 지출을 서로 구분하기 위한 고유 값.
   final String id;
 
@@ -26,6 +38,18 @@ class Expense {
 
   /// 메모. 입력하지 않아도 되므로 null을 허용한다.
   final String? memo;
+
+  /// 저장소에 넣을 수 있는 Map으로 바꾼다. 날짜는 읽기 쉬운 문자열로 저장한다.
+  Map<String, Object?> toMap() {
+    return {
+      'id': id,
+      'title': title,
+      'amount': amount,
+      'date': date.toIso8601String(),
+      'createdAt': createdAt.toIso8601String(),
+      'memo': memo,
+    };
+  }
 
   @override
   String toString() =>
