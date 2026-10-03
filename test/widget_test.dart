@@ -1,30 +1,45 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:study_app/main.dart';
+import 'package:study_app/models/expense.dart';
+import 'package:study_app/screens/expense_list_screen.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('지출 목록에 내용·날짜·메모·금액이 표시된다', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ExpenseListScreen(
+          expenses: [
+            Expense(
+              id: 'a1',
+              title: '점심',
+              amount: 9000,
+              date: DateTime(2026, 10, 3),
+              memo: '회사 근처',
+            ),
+            Expense(
+              id: 'a2',
+              title: '커피',
+              amount: 4500,
+              date: DateTime(2026, 10, 2),
+            ),
+          ],
+        ),
+      ),
+    );
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text('점심'), findsOneWidget);
+    expect(find.text('10월 3일 · 회사 근처'), findsOneWidget);
+    expect(find.text('9000원'), findsOneWidget);
+    expect(find.text('커피'), findsOneWidget);
+    expect(find.text('10월 2일'), findsOneWidget);
+    expect(find.text('4500원'), findsOneWidget);
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  testWidgets('지출이 없으면 안내 문구가 표시된다', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: ExpenseListScreen(expenses: [])),
+    );
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('아직 기록된 지출이 없어요'), findsOneWidget);
   });
 }
