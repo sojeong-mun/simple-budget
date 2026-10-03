@@ -39,15 +39,15 @@ void main() {
     expect(find.text('금액을 1원 이상 입력해 주세요'), findsOneWidget);
   });
 
-  testWidgets('금액 칸에는 숫자만 입력된다', (tester) async {
+  testWidgets('금액 칸은 숫자만 받고 콤마가 자동으로 들어간다', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: ExpenseFormScreen()));
 
     final amountField = find.widgetWithText(TextFormField, '금액');
-    await tester.enterText(amountField, '1a2,000원');
+    await tester.enterText(amountField, '1a2000원');
 
     expect(
       tester.widget<TextFormField>(amountField).controller!.text,
-      '12000',
+      '12,000',
     );
   });
 

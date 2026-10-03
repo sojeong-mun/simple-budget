@@ -9,6 +9,7 @@ import 'package:study_app/screens/stats_screen.dart';
 
 import 'fakes/fake_budget_repository.dart';
 import 'fakes/fake_expense_repository.dart';
+import 'fakes/fake_recurring_expense_repository.dart';
 
 final _october = DateTime(2026, 10);
 
@@ -91,6 +92,7 @@ void main() {
         home: ExpenseListScreen(
           repository: FakeExpenseRepository(_expenses),
           budgetRepository: FakeBudgetRepository(),
+          recurringRepository: FakeRecurringExpenseRepository(),
           initialMonth: _october,
         ),
       ),

@@ -3,10 +3,16 @@ import 'package:intl/intl.dart';
 // 날짜 형식(DateFormat)을 'ko'로 쓰려면 앱 시작 시
 // initializeDateFormatting('ko')를 먼저 호출해야 한다. (main.dart 참고)
 
-final _wonFormat = NumberFormat.decimalPattern('ko');
+final _numberFormat = NumberFormat.decimalPattern('ko');
+
+/// 9000 → '9,000'
+String formatNumber(int value) => _numberFormat.format(value);
 
 /// 9000 → '9,000원'
-String formatWon(int amount) => '${_wonFormat.format(amount)}원';
+String formatWon(int amount) => '${formatNumber(amount)}원';
+
+/// '9,000' → 9000. 숫자가 아니면 null.
+int? parseAmount(String text) => int.tryParse(text.replaceAll(',', ''));
 
 /// (3000, 9000) → '33%'. 전체가 0이면 '0%'.
 String formatPercent(int part, int total) =>

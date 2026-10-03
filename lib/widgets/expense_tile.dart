@@ -14,13 +14,18 @@ class ExpenseTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final category = expense.category.label;
     final memo = expense.memo;
+    // 예: '생활 · 정기 · 관리비 포함'
+    final subtitle = [
+      expense.category.label,
+      if (expense.recurringId != null) '정기',
+      ?memo, // memo가 null이면 리스트에 넣지 않는다.
+    ].join(' · ');
 
     return ListTile(
       leading: CircleAvatar(child: Icon(categoryIcon(expense.category))),
       title: Text(expense.title),
-      subtitle: Text(memo == null ? category : '$category · $memo'),
+      subtitle: Text(subtitle),
       trailing: Text(
         formatWon(expense.amount),
         style: Theme.of(context).textTheme.titleMedium,

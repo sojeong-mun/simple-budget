@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:study_app/utils/formatters.dart';
+import 'package:study_app/utils/thousands_input_formatter.dart';
 
 /// 예산 해제를 선택했을 때 [showBudgetDialog]가 돌려주는 값.
 const budgetCleared = 0;
@@ -25,7 +26,7 @@ class _BudgetDialog extends StatefulWidget {
 
 class _BudgetDialogState extends State<_BudgetDialog> {
   late final _controller = TextEditingController(
-    text: widget.current?.toString(),
+    text: widget.current == null ? null : formatNumber(widget.current!),
   );
   String? _error;
 
@@ -36,7 +37,7 @@ class _BudgetDialogState extends State<_BudgetDialog> {
   }
 
   void _save() {
-    final amount = int.tryParse(_controller.text);
+    final amount = parseAmount(_controller.text);
     if (amount == null || amount <= 0) {
       setState(() => _error = '예산을 1원 이상 입력해 주세요');
       return;
@@ -57,10 +58,7 @@ class _BudgetDialogState extends State<_BudgetDialog> {
           errorText: _error,
         ),
         keyboardType: TextInputType.number,
-        inputFormatters: [
-          FilteringTextInputFormatter.digitsOnly,
-          LengthLimitingTextInputFormatter(10),
-        ],
+        inputFormatters: [ThousandsInputFormatter()],
         onSubmitted: (_) => _save(),
       ),
       actions: [

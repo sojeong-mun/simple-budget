@@ -7,6 +7,7 @@ import 'package:study_app/screens/expense_list_screen.dart';
 
 import 'fakes/fake_budget_repository.dart';
 import 'fakes/fake_expense_repository.dart';
+import 'fakes/fake_recurring_expense_repository.dart';
 
 final _october = DateTime(2026, 10);
 
@@ -58,6 +59,7 @@ Future<FakeExpenseRepository> _pumpScreen(
       home: ExpenseListScreen(
         repository: repository,
         budgetRepository: FakeBudgetRepository(),
+        recurringRepository: FakeRecurringExpenseRepository(),
         initialMonth: month,
       ),
     ),
@@ -219,7 +221,7 @@ void main() {
     final amountField = find.widgetWithText(TextFormField, '금액');
     expect(
       tester.widget<TextFormField>(amountField).controller!.text,
-      '9000',
+      '9,000',
     );
 
     await tester.enterText(amountField, '11000');

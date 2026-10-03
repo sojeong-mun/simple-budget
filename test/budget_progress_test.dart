@@ -6,6 +6,7 @@ import 'package:study_app/screens/expense_list_screen.dart';
 
 import 'fakes/fake_budget_repository.dart';
 import 'fakes/fake_expense_repository.dart';
+import 'fakes/fake_recurring_expense_repository.dart';
 
 final _october = DateTime(2026, 10);
 
@@ -32,6 +33,7 @@ Future<FakeBudgetRepository> _pumpScreen(
           _expense('sep', 50000, DateTime(2026, 9, 10)),
         ]),
         budgetRepository: budgetRepository,
+        recurringRepository: FakeRecurringExpenseRepository(),
         initialMonth: _october,
       ),
     ),

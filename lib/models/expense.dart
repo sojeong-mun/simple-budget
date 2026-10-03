@@ -10,6 +10,7 @@ class Expense {
     required this.createdAt,
     this.category = ExpenseCategory.etc,
     this.memo,
+    this.recurringId,
   });
 
   /// [toMap]으로 저장한 Map을 다시 Expense로 만든다.
@@ -23,6 +24,8 @@ class Expense {
       // 6단계 이전에 저장한 데이터에는 category가 없다 → 기타로 읽는다.
       category: ExpenseCategory.fromName(map['category'] as String?),
       memo: map['memo'] as String?,
+      // 정기 지출 기능 이전 데이터에는 없다 → null.
+      recurringId: map['recurringId'] as String?,
     );
   }
 
@@ -47,6 +50,9 @@ class Expense {
   /// 메모. 입력하지 않아도 되므로 null을 허용한다.
   final String? memo;
 
+  /// 정기 지출로 자동 기록된 경우 그 정기 지출의 id. 직접 입력한 지출은 null.
+  final String? recurringId;
+
   /// 저장소에 넣을 수 있는 Map으로 바꾼다. 날짜는 읽기 쉬운 문자열로 저장한다.
   Map<String, Object?> toMap() {
     return {
@@ -57,11 +63,13 @@ class Expense {
       'createdAt': createdAt.toIso8601String(),
       'category': category.name,
       'memo': memo,
+      'recurringId': recurringId,
     };
   }
 
   @override
   String toString() =>
       'Expense(id: $id, title: $title, amount: $amount, date: $date, '
-      'createdAt: $createdAt, category: ${category.name}, memo: $memo)';
+      'createdAt: $createdAt, category: ${category.name}, memo: $memo, '
+      'recurringId: $recurringId)';
 }

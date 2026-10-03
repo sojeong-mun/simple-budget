@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:study_app/data/budget_repository.dart';
 import 'package:study_app/data/expense_repository.dart';
+import 'package:study_app/data/recurring_expense_repository.dart';
 import 'package:study_app/logic/expense_summary.dart';
+import 'package:study_app/logic/recurring.dart';
 import 'package:study_app/models/expense.dart';
 import 'package:study_app/screens/expense_form_screen.dart';
+import 'package:study_app/screens/recurring_list_screen.dart';
 import 'package:study_app/screens/stats_screen.dart';
 import 'package:study_app/widgets/budget_dialog.dart';
 import 'package:study_app/widgets/budget_progress.dart';
@@ -18,11 +21,13 @@ class ExpenseListScreen extends StatefulWidget {
     super.key,
     required this.repository,
     required this.budgetRepository,
+    required this.recurringRepository,
     this.initialMonth,
   });
 
   final ExpenseRepository repository;
   final BudgetRepository budgetRepository;
+  final RecurringExpenseRepository recurringRepository;
 
   /// 처음 보여줄 달. null이면 이번 달. (테스트에서 날짜를 고정할 때 사용)
   final DateTime? initialMonth;
@@ -38,6 +43,54 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
   late DateTime _month = monthOf(widget.initialMonth ?? DateTime.now());
 
   late int? _budget = widget.budgetRepository.getMonthlyBudget();
+
+  /// 앱이 백그라운드에서 돌아올 때 알려준다. (자정이 지나 새 회차가 생겼을 수 있다)
+  late final AppLifecycleListener _lifecycleListener;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycleListener = AppLifecycleListener(onResume: _recordRecurring);
+    _recordRecurring();
+  }
+
+  @override
+  void dispose() {
+    _lifecycleListener.dispose();
+    super.dispose();
+  }
+
+  /// 기한이 된 정기 지출을 기록하고, 기록한 게 있으면 목록을 다시 읽고 알린다.
+  Future<void> _recordRecurring() async {
+    final recorded = await recordDueRecurringExpenses(
+      recurringRepository: widget.recurringRepository,
+      expenseRepository: widget.repository,
+      now: DateTime.now(),
+    );
+    if (recorded == 0 || !mounted) return;
+
+    setState(() {
+      _expenses
+        ..clear()
+        ..addAll(widget.repository.getAll())
+        ..sort(_newestFirst);
+    });
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('정기 지출 $recorded건을 기록했어요')));
+  }
+
+  Future<void> _openRecurring() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+            RecurringListScreen(repository: widget.recurringRepository),
+      ),
+    );
+    // 새로 등록한 정기 지출의 기한 된 회차를 바로 기록한다.
+    await _recordRecurring();
+  }
 
   Future<void> _editBudget() async {
     final result = await showBudgetDialog(context, current: _budget);
@@ -142,6 +195,11 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
       appBar: AppBar(
         title: const Text('가계부'),
         actions: [
+          IconButton(
+            onPressed: _openRecurring,
+            tooltip: '정기 지출',
+            icon: const Icon(Icons.event_repeat),
+          ),
           IconButton(
             onPressed: _openStats,
             tooltip: '통계',

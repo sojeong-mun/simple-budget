@@ -6,6 +6,8 @@ import 'package:study_app/data/budget_repository.dart';
 import 'package:study_app/data/expense_repository.dart';
 import 'package:study_app/data/hive_budget_repository.dart';
 import 'package:study_app/data/hive_expense_repository.dart';
+import 'package:study_app/data/hive_recurring_expense_repository.dart';
+import 'package:study_app/data/recurring_expense_repository.dart';
 import 'package:study_app/screens/expense_list_screen.dart';
 
 Future<void> main() async {
@@ -15,9 +17,14 @@ Future<void> main() async {
   await Hive.initFlutter();
   final repository = await HiveExpenseRepository.open();
   final budgetRepository = await HiveBudgetRepository.open();
+  final recurringRepository = await HiveRecurringExpenseRepository.open();
 
   runApp(
-    LedgerApp(repository: repository, budgetRepository: budgetRepository),
+    LedgerApp(
+      repository: repository,
+      budgetRepository: budgetRepository,
+      recurringRepository: recurringRepository,
+    ),
   );
 }
 
@@ -26,10 +33,12 @@ class LedgerApp extends StatelessWidget {
     super.key,
     required this.repository,
     required this.budgetRepository,
+    required this.recurringRepository,
   });
 
   final ExpenseRepository repository;
   final BudgetRepository budgetRepository;
+  final RecurringExpenseRepository recurringRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +54,7 @@ class LedgerApp extends StatelessWidget {
       home: ExpenseListScreen(
         repository: repository,
         budgetRepository: budgetRepository,
+        recurringRepository: recurringRepository,
       ),
     );
   }

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:study_app/models/expense.dart';
 import 'package:study_app/models/expense_category.dart';
-import 'package:study_app/utils/category_style.dart';
 import 'package:study_app/utils/formatters.dart';
+import 'package:study_app/utils/thousands_input_formatter.dart';
+import 'package:study_app/utils/validators.dart';
+import 'package:study_app/widgets/category_selector.dart';
 
 /// 지출 추가·수정 화면.
 ///
@@ -34,7 +35,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     final expense = widget.expense;
     _titleController = TextEditingController(text: expense?.title);
     _amountController = TextEditingController(
-      text: expense?.amount.toString(),
+      text: expense == null ? null : formatNumber(expense.amount),
     );
     _memoController = TextEditingController(text: expense?.memo);
     _date = expense?.date ?? DateUtils.dateOnly(DateTime.now());
@@ -71,11 +72,13 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
           widget.expense?.id ??
           DateTime.now().microsecondsSinceEpoch.toString(),
       title: _titleController.text.trim(),
-      amount: int.parse(_amountController.text),
+      amount: parseAmount(_amountController.text)!,
       date: _date,
       createdAt: widget.expense?.createdAt ?? DateTime.now(),
       category: _category,
       memo: memo.isEmpty ? null : memo,
+      // 정기 지출로 기록된 지출을 수정해도 그 표시는 유지한다.
+      recurringId: widget.expense?.recurringId,
     );
     Navigator.pop(context, expense);
   }
@@ -88,6 +91,8 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.all(16),
+          // 스크롤하면 키보드를 닫는다. 안 그러면 입력 중인 칸 쪽으로 화면이 되돌아간다.
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           children: [
             TextFormField(
               controller: _titleController,
@@ -96,7 +101,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                 hintText: '예: 점심',
               ),
               textInputAction: TextInputAction.next,
-              validator: _validateTitle,
+              validator: validateTitle,
             ),
             const SizedBox(height: 16),
             TextFormField(
@@ -106,29 +111,14 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                 suffixText: '원',
               ),
               keyboardType: TextInputType.number,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(10),
-              ],
+              inputFormatters: [ThousandsInputFormatter()],
               textInputAction: TextInputAction.next,
-              validator: _validateAmount,
+              validator: validateAmount,
             ),
             const SizedBox(height: 16),
-            Text('카테고리', style: Theme.of(context).textTheme.bodySmall),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final category in ExpenseCategory.values)
-                  ChoiceChip(
-                    avatar: Icon(categoryIcon(category), size: 18),
-                    label: Text(category.label),
-                    showCheckmark: false,
-                    selected: _category == category,
-                    onSelected: (_) => setState(() => _category = category),
-                  ),
-              ],
+            CategorySelector(
+              selected: _category,
+              onChanged: (category) => setState(() => _category = category),
             ),
             const SizedBox(height: 8),
             ListTile(
@@ -152,15 +142,4 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
       ),
     );
   }
-}
-
-String? _validateTitle(String? value) {
-  if (value == null || value.trim().isEmpty) return '내용을 입력해 주세요';
-  return null;
-}
-
-String? _validateAmount(String? value) {
-  final amount = int.tryParse(value ?? '');
-  if (amount == null || amount <= 0) return '금액을 1원 이상 입력해 주세요';
-  return null;
 }
