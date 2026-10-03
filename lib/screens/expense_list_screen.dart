@@ -165,6 +165,9 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
       ..showSnackBar(
         SnackBar(
           content: Text('${expense.title} 삭제됨'),
+          // 버튼(action)이 있는 SnackBar는 기본값이 '안 사라짐'이라 직접 꺼준다.
+          persist: false,
+          duration: const Duration(seconds: 3),
           action: SnackBarAction(
             label: '되돌리기',
             onPressed: () => _restoreExpense(expense),
@@ -193,7 +196,7 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('가계부'),
+        title: const Text('Simple Budget'),
         actions: [
           IconButton(
             onPressed: _openRecurring,

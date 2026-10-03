@@ -18,16 +18,16 @@ IconData categoryIcon(ExpenseCategory category) {
   };
 }
 
-/// 카테고리별 차트 색. 서로 구분되도록 색상환에서 떨어진 색을 고른다.
+/// 카테고리별 차트 색. 서로 구분되도록 색상환에서 떨어진 색을, 톤은 부드럽게 맞춘다.
 Color categoryColor(ExpenseCategory category) {
   return switch (category) {
-    ExpenseCategory.food => Colors.orange,
-    ExpenseCategory.cafe => Colors.brown,
-    ExpenseCategory.transport => Colors.blue,
-    ExpenseCategory.shopping => Colors.pink,
-    ExpenseCategory.living => Colors.teal,
-    ExpenseCategory.culture => Colors.purple,
-    ExpenseCategory.health => Colors.red,
-    ExpenseCategory.etc => Colors.grey,
+    ExpenseCategory.food => const Color(0xFFF2A65A),
+    ExpenseCategory.cafe => const Color(0xFFB08968),
+    ExpenseCategory.transport => const Color(0xFF5E9FB8),
+    ExpenseCategory.shopping => const Color(0xFFE58FA6),
+    ExpenseCategory.living => const Color(0xFF81B29A),
+    ExpenseCategory.culture => const Color(0xFF8D7CC4),
+    ExpenseCategory.health => const Color(0xFFD96C6C),
+    ExpenseCategory.etc => const Color(0xFFA8A29E),
   };
 }

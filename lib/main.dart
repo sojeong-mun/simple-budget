@@ -9,6 +9,7 @@ import 'package:study_app/data/hive_expense_repository.dart';
 import 'package:study_app/data/hive_recurring_expense_repository.dart';
 import 'package:study_app/data/recurring_expense_repository.dart';
 import 'package:study_app/screens/expense_list_screen.dart';
+import 'package:study_app/utils/app_theme.dart';
 
 Future<void> main() async {
   // runApp 전에 플러그인(Hive)을 쓰려면 Flutter 엔진을 먼저 준비해야 한다.
@@ -43,10 +44,8 @@ class LedgerApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: '가계부',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.green),
-      ),
+      title: 'Simple Budget',
+      theme: buildAppTheme(),
       // 달력·버튼 등 Flutter 기본 위젯을 한국어로 표시한다.
       locale: const Locale('ko'),
       supportedLocales: const [Locale('ko')],
