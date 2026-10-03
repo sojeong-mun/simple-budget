@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:study_app/data/budget_repository.dart';
 import 'package:study_app/data/expense_repository.dart';
+import 'package:study_app/data/hive_budget_repository.dart';
 import 'package:study_app/data/hive_expense_repository.dart';
 import 'package:study_app/screens/expense_list_screen.dart';
 
@@ -12,14 +14,22 @@ Future<void> main() async {
   await initializeDateFormatting('ko');
   await Hive.initFlutter();
   final repository = await HiveExpenseRepository.open();
+  final budgetRepository = await HiveBudgetRepository.open();
 
-  runApp(LedgerApp(repository: repository));
+  runApp(
+    LedgerApp(repository: repository, budgetRepository: budgetRepository),
+  );
 }
 
 class LedgerApp extends StatelessWidget {
-  const LedgerApp({super.key, required this.repository});
+  const LedgerApp({
+    super.key,
+    required this.repository,
+    required this.budgetRepository,
+  });
 
   final ExpenseRepository repository;
+  final BudgetRepository budgetRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +42,10 @@ class LedgerApp extends StatelessWidget {
       locale: const Locale('ko'),
       supportedLocales: const [Locale('ko')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: ExpenseListScreen(repository: repository),
+      home: ExpenseListScreen(
+        repository: repository,
+        budgetRepository: budgetRepository,
+      ),
     );
   }
 }

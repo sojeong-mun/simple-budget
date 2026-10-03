@@ -5,6 +5,7 @@ import 'package:study_app/models/expense.dart';
 import 'package:study_app/models/expense_category.dart';
 import 'package:study_app/screens/expense_list_screen.dart';
 
+import 'fakes/fake_budget_repository.dart';
 import 'fakes/fake_expense_repository.dart';
 
 final _october = DateTime(2026, 10);
@@ -54,7 +55,11 @@ Future<FakeExpenseRepository> _pumpScreen(
   final repository = FakeExpenseRepository(expenses);
   await tester.pumpWidget(
     MaterialApp(
-      home: ExpenseListScreen(repository: repository, initialMonth: month),
+      home: ExpenseListScreen(
+        repository: repository,
+        budgetRepository: FakeBudgetRepository(),
+        initialMonth: month,
+      ),
     ),
   );
   return repository;

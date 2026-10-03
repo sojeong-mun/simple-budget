@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:study_app/data/budget_repository.dart';
 import 'package:study_app/data/expense_repository.dart';
 import 'package:study_app/logic/expense_summary.dart';
 import 'package:study_app/models/expense.dart';
 import 'package:study_app/screens/expense_form_screen.dart';
 import 'package:study_app/screens/stats_screen.dart';
+import 'package:study_app/widgets/budget_dialog.dart';
+import 'package:study_app/widgets/budget_progress.dart';
 import 'package:study_app/widgets/day_header.dart';
 import 'package:study_app/widgets/expense_tile.dart';
 import 'package:study_app/widgets/month_summary_header.dart';
@@ -14,10 +17,12 @@ class ExpenseListScreen extends StatefulWidget {
   const ExpenseListScreen({
     super.key,
     required this.repository,
+    required this.budgetRepository,
     this.initialMonth,
   });
 
   final ExpenseRepository repository;
+  final BudgetRepository budgetRepository;
 
   /// 처음 보여줄 달. null이면 이번 달. (테스트에서 날짜를 고정할 때 사용)
   final DateTime? initialMonth;
@@ -31,6 +36,18 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
     ..sort(_newestFirst);
 
   late DateTime _month = monthOf(widget.initialMonth ?? DateTime.now());
+
+  late int? _budget = widget.budgetRepository.getMonthlyBudget();
+
+  Future<void> _editBudget() async {
+    final result = await showBudgetDialog(context, current: _budget);
+    if (result == null) return; // 취소
+
+    final budget = result == budgetCleared ? null : result;
+    await widget.budgetRepository.setMonthlyBudget(budget);
+    if (!mounted) return;
+    setState(() => _budget = budget);
+  }
 
   void _moveMonth(int delta) {
     // DateTime은 13월 → 다음 해 1월, 0월 → 전년 12월로 알아서 넘겨준다.
@@ -118,6 +135,7 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
   @override
   Widget build(BuildContext context) {
     final monthExpenses = expensesInMonth(_expenses, _month);
+    final monthTotal = totalAmount(monthExpenses);
     final isLatestMonth = !_month.isBefore(monthOf(DateTime.now()));
 
     return Scaffold(
@@ -135,9 +153,14 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
         children: [
           MonthSummaryHeader(
             month: _month,
-            total: totalAmount(monthExpenses),
+            total: monthTotal,
             onPrevious: () => _moveMonth(-1),
             onNext: isLatestMonth ? null : () => _moveMonth(1),
+          ),
+          BudgetProgress(
+            budget: _budget,
+            spent: monthTotal,
+            onEdit: _editBudget,
           ),
           const Divider(height: 1),
           Expanded(

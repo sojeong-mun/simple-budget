@@ -1,0 +1,91 @@
+import 'package:flutter/material.dart';
+import 'package:study_app/logic/budget.dart';
+import 'package:study_app/utils/formatters.dart';
+
+/// 예산 진행 막대. 예산이 없으면 설정 버튼을 보여준다. 누르면 [onEdit].
+class BudgetProgress extends StatelessWidget {
+  const BudgetProgress({
+    super.key,
+    required this.budget,
+    required this.spent,
+    required this.onEdit,
+  });
+
+  final int? budget;
+  final int spent;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final budget = this.budget;
+    if (budget == null) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: TextButton.icon(
+          onPressed: onEdit,
+          icon: const Icon(Icons.savings_outlined),
+          label: const Text('한 달 예산 설정하기'),
+        ),
+      );
+    }
+
+    final status = BudgetStatus(budget: budget, spent: spent);
+    final theme = Theme.of(context);
+    final color = switch (status.level) {
+      BudgetLevel.safe => theme.colorScheme.primary,
+      BudgetLevel.warning => Colors.orange,
+      BudgetLevel.over => theme.colorScheme.error,
+    };
+    final remaining = status.remaining;
+
+    return InkWell(
+      onTap: onEdit,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  '예산 ${formatWon(budget)}',
+                  style: theme.textTheme.bodyMedium,
+                ),
+                const SizedBox(width: 4),
+                Icon(Icons.edit, size: 14, color: theme.hintColor),
+                const Spacer(),
+                Text(
+                  formatPercent(spent, budget),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                // 막대는 100%에서 멈춘다. 초과 여부는 색과 문구로 보여준다.
+                value: status.ratio.clamp(0, 1),
+                minHeight: 8,
+                color: color,
+                backgroundColor: color.withValues(alpha: 0.15),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              remaining >= 0
+                  ? '${formatWon(remaining)} 남음'
+                  : '${formatWon(-remaining)} 초과',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: status.level == BudgetLevel.over ? color : null,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

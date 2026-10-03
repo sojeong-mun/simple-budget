@@ -7,6 +7,7 @@ import 'package:study_app/models/expense_category.dart';
 import 'package:study_app/screens/expense_list_screen.dart';
 import 'package:study_app/screens/stats_screen.dart';
 
+import 'fakes/fake_budget_repository.dart';
 import 'fakes/fake_expense_repository.dart';
 
 final _october = DateTime(2026, 10);
@@ -89,6 +90,7 @@ void main() {
       MaterialApp(
         home: ExpenseListScreen(
           repository: FakeExpenseRepository(_expenses),
+          budgetRepository: FakeBudgetRepository(),
           initialMonth: _october,
         ),
       ),
