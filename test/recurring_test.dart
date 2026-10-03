@@ -172,4 +172,132 @@ void main() {
       expect(expenseRepository.items.containsKey('rent_1'), isFalse);
     });
   });
+
+  group('정기 지출 수정 반영', () {
+    /// 월세 3회차(8\/25, 9\/25, 10\/25)를 기록하고, 정기 지출과 무관한 지출 하나를 둔다.
+    Future<(FakeRecurringExpenseRepository, FakeExpenseRepository)>
+    recorded() async {
+      final recurringRepository = FakeRecurringExpenseRepository([_rent()]);
+      final expenseRepository = FakeExpenseRepository([
+        Expense(
+          id: 'lunch',
+          title: '점심',
+          amount: 9000,
+          date: DateTime(2026, 10, 25),
+          createdAt: _now,
+        ),
+      ]);
+      await recordDueRecurringExpenses(
+        recurringRepository: recurringRepository,
+        expenseRepository: expenseRepository,
+        now: _now,
+      );
+      return (recurringRepository, expenseRepository);
+    }
+
+    test('기록된 지출 하나를 수정하면 같은 정기 지출의 지출·설정이 모두 바뀐다', () async {
+      final (recurringRepository, expenseRepository) = await recorded();
+      final target = expenseRepository.items['rent_2']!;
+
+      await saveExpenseAndRecurring(
+        edited: Expense(
+          id: target.id,
+          title: '월세 적금',
+          amount: 300000,
+          date: DateTime(2026, 10, 24), // 날짜는 이 지출만 바뀐다
+          createdAt: target.createdAt,
+          category: ExpenseCategory.savings,
+          recurringId: 'rent',
+        ),
+        recurringRepository: recurringRepository,
+        expenseRepository: expenseRepository,
+      );
+
+      for (final id in ['rent_0', 'rent_1', 'rent_2']) {
+        final e = expenseRepository.items[id]!;
+        expect(e.title, '월세 적금');
+        expect(e.amount, 300000);
+        expect(e.category, ExpenseCategory.savings);
+        expect(e.memo, isNull);
+      }
+      expect(expenseRepository.items['rent_0']!.date, DateTime(2026, 8, 25));
+      expect(expenseRepository.items['rent_2']!.date, DateTime(2026, 10, 24));
+
+      final rule = recurringRepository.items['rent']!;
+      expect(rule.category, ExpenseCategory.savings);
+      expect(rule.amount, 300000);
+      expect(rule.generatedCount, 3); // 기록 회차는 그대로 → 중복 기록 없음
+      expect(rule.startDate, DateTime(2026, 8, 25));
+
+      expect(expenseRepository.items['lunch']!.title, '점심'); // 무관한 지출은 그대로
+    });
+
+    test('정기 지출 설정을 수정하면 이미 기록된 지출도 바뀐다 (날짜는 그대로)', () async {
+      final (recurringRepository, expenseRepository) = await recorded();
+
+      await saveRecurringAndRecorded(
+        recurring: recurringRepository.items['rent']!.withDetails(
+          title: '월세',
+          amount: 550000,
+          category: ExpenseCategory.living,
+          memo: null,
+        ),
+        recurringRepository: recurringRepository,
+        expenseRepository: expenseRepository,
+      );
+
+      final rents = expenseRepository.items.values.where(
+        (e) => e.recurringId == 'rent',
+      );
+      expect(rents.map((e) => e.amount), everyElement(550000));
+      expect(rents.map((e) => e.memo), everyElement(isNull));
+      expect(expenseRepository.items['rent_1']!.date, DateTime(2026, 9, 25));
+    });
+
+    test('정기 지출 설정이 삭제됐으면 기록된 지출끼리만 맞춘다', () async {
+      final (recurringRepository, expenseRepository) = await recorded();
+      await recurringRepository.delete('rent');
+      final target = expenseRepository.items['rent_0']!;
+
+      await saveExpenseAndRecurring(
+        edited: Expense(
+          id: target.id,
+          title: target.title,
+          amount: target.amount,
+          date: target.date,
+          createdAt: target.createdAt,
+          category: ExpenseCategory.savings,
+          recurringId: 'rent',
+        ),
+        recurringRepository: recurringRepository,
+        expenseRepository: expenseRepository,
+      );
+
+      expect(
+        expenseRepository.items['rent_2']!.category,
+        ExpenseCategory.savings,
+      );
+      expect(recurringRepository.items, isEmpty); // 설정을 다시 만들지 않는다
+    });
+
+    test('직접 입력한 지출은 그 지출만 바뀐다', () async {
+      final (recurringRepository, expenseRepository) = await recorded();
+      final lunch = expenseRepository.items['lunch']!;
+
+      await saveExpenseAndRecurring(
+        edited: Expense(
+          id: lunch.id,
+          title: '저녁',
+          amount: lunch.amount,
+          date: lunch.date,
+          createdAt: lunch.createdAt,
+        ),
+        recurringRepository: recurringRepository,
+        expenseRepository: expenseRepository,
+      );
+
+      expect(expenseRepository.items['lunch']!.title, '저녁');
+      expect(expenseRepository.items['rent_0']!.title, '월세');
+    });
+  });
 }

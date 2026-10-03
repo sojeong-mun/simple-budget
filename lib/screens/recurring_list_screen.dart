@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:study_app/data/expense_repository.dart';
 import 'package:study_app/data/recurring_expense_repository.dart';
+import 'package:study_app/logic/recurring.dart';
 import 'package:study_app/models/recurring_expense.dart';
 import 'package:study_app/screens/recurring_form_screen.dart';
 import 'package:study_app/utils/category_style.dart';
@@ -9,9 +11,16 @@ import 'package:study_app/utils/formatters.dart';
 ///
 /// 실제 지출 기록은 이 화면을 닫고 목록 화면으로 돌아갈 때 이루어진다.
 class RecurringListScreen extends StatefulWidget {
-  const RecurringListScreen({super.key, required this.repository});
+  const RecurringListScreen({
+    super.key,
+    required this.repository,
+    required this.expenseRepository,
+  });
 
   final RecurringExpenseRepository repository;
+
+  /// 설정을 수정하면 이미 기록된 지출에도 반영하기 위해 쓴다.
+  final ExpenseRepository expenseRepository;
 
   @override
   State<RecurringListScreen> createState() => _RecurringListScreenState();
@@ -46,7 +55,12 @@ class _RecurringListScreenState extends State<RecurringListScreen> {
     );
     if (edited == null) return;
 
-    await widget.repository.save(edited);
+    // 이미 기록된 지출도 같은 내용으로 바뀐다 (날짜는 그대로).
+    await saveRecurringAndRecorded(
+      recurring: edited,
+      recurringRepository: widget.repository,
+      expenseRepository: widget.expenseRepository,
+    );
     if (!mounted) return;
     setState(() {
       final index = _items.indexWhere((r) => r.id == edited.id);

@@ -38,7 +38,12 @@ Future<FakeRecurringExpenseRepository> _pumpRecurringScreen(
 ) async {
   final repository = FakeRecurringExpenseRepository(items);
   await tester.pumpWidget(
-    MaterialApp(home: RecurringListScreen(repository: repository)),
+    MaterialApp(
+      home: RecurringListScreen(
+        repository: repository,
+        expenseRepository: FakeExpenseRepository(),
+      ),
+    ),
   );
   return repository;
 }
@@ -174,6 +179,41 @@ void main() {
 
       expect(find.text('헬스장'), findsOneWidget);
       expect(expenseRepository.items.keys, ['gym_0']);
+    });
+
+    testWidgets('정기 지출로 기록된 지출의 카테고리를 바꾸면 다른 날짜 것도 바뀐다', (tester) async {
+      // 두 달 전 시작 → 3회차 기록. 목록에는 이번 달 것만 보인다.
+      final (expenseRepository, recurringRepository) = await pumpList(tester, [
+        _recurring(
+          'save',
+          '적금',
+          startDate: DateTime(_today.year, _today.month - 2, _today.day),
+        ),
+      ]);
+      expect(expenseRepository.items, hasLength(3));
+      // "3건을 기록했어요" 알림이 사라질 때까지 기다린다 (저장 버튼을 가린다).
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('적금'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('함께 바뀌어요'), findsOneWidget);
+      await tester.ensureVisible(find.widgetWithText(ChoiceChip, '예적금'));
+      await tester.tap(find.widgetWithText(ChoiceChip, '예적금'));
+      await tester.pump();
+      await tester.ensureVisible(find.text('저장'));
+      await tester.tap(find.text('저장'));
+      await tester.pumpAndSettle();
+
+      expect(
+        expenseRepository.items.values.map((e) => e.category),
+        everyElement(ExpenseCategory.savings),
+      );
+      expect(
+        recurringRepository.items['save']!.category,
+        ExpenseCategory.savings,
+      );
+      expect(find.text('예적금 · 정기'), findsOneWidget);
     });
   });
 }

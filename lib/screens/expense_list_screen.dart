@@ -60,6 +60,16 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
     super.dispose();
   }
 
+  /// 저장소에서 지출 목록을 다시 읽는다. 여러 건이 한꺼번에 바뀌었을 때 쓴다.
+  void _reloadExpenses() {
+    setState(() {
+      _expenses
+        ..clear()
+        ..addAll(widget.repository.getAll())
+        ..sort(_newestFirst);
+    });
+  }
+
   /// 기한이 된 정기 지출을 기록하고, 기록한 게 있으면 목록을 다시 읽고 알린다.
   Future<void> _recordRecurring() async {
     final recorded = await recordDueRecurringExpenses(
@@ -69,12 +79,7 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
     );
     if (recorded == 0 || !mounted) return;
 
-    setState(() {
-      _expenses
-        ..clear()
-        ..addAll(widget.repository.getAll())
-        ..sort(_newestFirst);
-    });
+    _reloadExpenses();
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text('정기 지출 $recorded건을 기록했어요')));
@@ -84,10 +89,15 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) =>
-            RecurringListScreen(repository: widget.recurringRepository),
+        builder: (context) => RecurringListScreen(
+          repository: widget.recurringRepository,
+          expenseRepository: widget.repository,
+        ),
       ),
     );
+    if (!mounted) return;
+    // 관리 화면에서 수정한 내용이 기록된 지출에도 반영됐으니 다시 읽는다.
+    _reloadExpenses();
     // 새로 등록한 정기 지출의 기한 된 회차를 바로 기록한다.
     await _recordRecurring();
   }
@@ -146,14 +156,15 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
     );
     if (edited == null) return;
 
-    await widget.repository.save(edited);
+    // 정기 지출로 기록된 지출이면 같은 정기 지출의 다른 지출·설정도 함께 바뀐다.
+    await saveExpenseAndRecurring(
+      edited: edited,
+      recurringRepository: widget.recurringRepository,
+      expenseRepository: widget.repository,
+    );
     if (!mounted) return;
-    setState(() {
-      final index = _expenses.indexWhere((e) => e.id == edited.id);
-      _expenses[index] = edited;
-      _expenses.sort(_newestFirst);
-      _month = monthOf(edited.date);
-    });
+    _reloadExpenses();
+    setState(() => _month = monthOf(edited.date));
   }
 
   Future<void> _deleteExpense(Expense expense) async {

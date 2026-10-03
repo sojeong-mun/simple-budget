@@ -1,6 +1,7 @@
 import 'package:study_app/data/expense_repository.dart';
 import 'package:study_app/data/recurring_expense_repository.dart';
 import 'package:study_app/models/expense.dart';
+import 'package:study_app/models/expense_category.dart';
 import 'package:study_app/models/recurring_expense.dart';
 
 /// 한 번에 기록하는 최대 회차 수. 잘못된 설정으로 지출이 폭주하는 것을 막는다.
@@ -62,4 +63,90 @@ Future<int> recordDueRecurringExpenses({
     recorded += due.length;
   }
   return recorded;
+}
+
+/// 정기 지출 [recurringId]로 이미 기록된 지출 모두를 [source]의
+/// 내용·금액·카테고리·메모로 맞춘다. 각 지출의 날짜·기록 시각·id는 그대로 둔다.
+Future<void> applyToRecordedExpenses({
+  required String recurringId,
+  required ({String title, int amount, ExpenseCategory category, String? memo})
+  source,
+  required ExpenseRepository expenseRepository,
+}) async {
+  final recorded = expenseRepository
+      .getAll()
+      .where((e) => e.recurringId == recurringId)
+      .toList();
+  for (final expense in recorded) {
+    await expenseRepository.save(
+      Expense(
+        id: expense.id,
+        title: source.title,
+        amount: source.amount,
+        date: expense.date,
+        createdAt: expense.createdAt,
+        category: source.category,
+        memo: source.memo,
+        recurringId: recurringId,
+      ),
+    );
+  }
+}
+
+/// 정기 지출 설정을 수정했을 때: 설정을 저장하고 이미 기록된 지출에도 반영한다.
+Future<void> saveRecurringAndRecorded({
+  required RecurringExpense recurring,
+  required RecurringExpenseRepository recurringRepository,
+  required ExpenseRepository expenseRepository,
+}) async {
+  await recurringRepository.save(recurring);
+  await applyToRecordedExpenses(
+    recurringId: recurring.id,
+    source: (
+      title: recurring.title,
+      amount: recurring.amount,
+      category: recurring.category,
+      memo: recurring.memo,
+    ),
+    expenseRepository: expenseRepository,
+  );
+}
+
+/// 정기 지출로 기록된 지출 하나를 수정했을 때: 그 지출(날짜 포함)을 저장하고,
+/// 같은 정기 지출로 기록된 다른 지출과 정기 지출 설정에도 같은 내용을 반영한다.
+/// 정기 지출 설정이 이미 삭제됐으면 기록된 지출끼리만 맞춘다.
+Future<void> saveExpenseAndRecurring({
+  required Expense edited,
+  required RecurringExpenseRepository recurringRepository,
+  required ExpenseRepository expenseRepository,
+}) async {
+  await expenseRepository.save(edited);
+  final recurringId = edited.recurringId;
+  if (recurringId == null) return;
+
+  final source = (
+    title: edited.title,
+    amount: edited.amount,
+    category: edited.category,
+    memo: edited.memo,
+  );
+  final rule = recurringRepository
+      .getAll()
+      .where((r) => r.id == recurringId)
+      .firstOrNull;
+  if (rule != null) {
+    await recurringRepository.save(
+      rule.withDetails(
+        title: source.title,
+        amount: source.amount,
+        category: source.category,
+        memo: source.memo,
+      ),
+    );
+  }
+  await applyToRecordedExpenses(
+    recurringId: recurringId,
+    source: source,
+    expenseRepository: expenseRepository,
+  );
 }

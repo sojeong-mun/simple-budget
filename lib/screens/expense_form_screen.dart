@@ -94,6 +94,16 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
           // 스크롤하면 키보드를 닫는다. 안 그러면 입력 중인 칸 쪽으로 화면이 되돌아간다.
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           children: [
+            if (widget.expense?.recurringId != null) ...[
+              Text(
+                '정기 지출로 기록된 지출이에요. 내용·금액·카테고리·메모를 바꾸면 '
+                '같은 정기 지출의 다른 날짜와 정기 지출 설정도 함께 바뀌어요.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).hintColor,
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
             TextFormField(
               controller: _titleController,
               decoration: const InputDecoration(

@@ -231,7 +231,8 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
             ),
             if (_isEditing)
               Text(
-                '반복 주기와 시작일은 바꿀 수 없어요. 바꾸려면 삭제 후 새로 등록해 주세요.',
+                '반복 주기와 시작일은 바꿀 수 없어요. 바꾸려면 삭제 후 새로 등록해 주세요.\n'
+                '저장하면 이미 기록된 지출의 내용·금액·카테고리·메모도 함께 바뀌어요.',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.hintColor,
                 ),

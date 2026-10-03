@@ -75,6 +75,26 @@ class RecurringExpense {
     );
   }
 
+  /// 내용·금액·카테고리·메모만 바꾼 복사본. 주기·시작일·기록 회차는 그대로 둔다.
+  RecurringExpense withDetails({
+    required String title,
+    required int amount,
+    required ExpenseCategory category,
+    required String? memo,
+  }) {
+    return RecurringExpense(
+      id: id,
+      title: title,
+      amount: amount,
+      startDate: startDate,
+      rule: rule,
+      category: category,
+      memo: memo,
+      endDate: endDate,
+      generatedCount: generatedCount,
+    );
+  }
+
   Map<String, Object?> toMap() {
     return {
       'id': id,
