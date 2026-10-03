@@ -8,6 +8,15 @@ void main() {
     expect(ExpenseCategory.fromName('transport'), ExpenseCategory.transport);
   });
 
+  test('fromName: 없어진 쇼핑(shopping)은 잡화로 읽는다', () {
+    expect(ExpenseCategory.fromName('shopping'), ExpenseCategory.goods);
+  });
+
+  test('fromName: 새 카테고리도 이름으로 찾는다', () {
+    expect(ExpenseCategory.fromName('savings'), ExpenseCategory.savings);
+    expect(ExpenseCategory.fromName('occasion'), ExpenseCategory.occasion);
+  });
+
   test('fromName: 없거나 모르는 값이면 기타', () {
     expect(ExpenseCategory.fromName(null), ExpenseCategory.etc);
     expect(ExpenseCategory.fromName('없는카테고리'), ExpenseCategory.etc);

@@ -24,11 +24,11 @@ void main() {
         _expense('a', 9000, DateTime(2026, 10, 3), ExpenseCategory.food),
         _expense('b', 1500, DateTime(2026, 10, 3), ExpenseCategory.transport),
         _expense('c', 6000, DateTime(2026, 10, 2), ExpenseCategory.food),
-        _expense('d', 20000, DateTime(2026, 10, 1), ExpenseCategory.shopping),
+        _expense('d', 20000, DateTime(2026, 10, 1), ExpenseCategory.goods),
       ]);
 
       expect(totals.map((t) => t.category), [
-        ExpenseCategory.shopping,
+        ExpenseCategory.goods,
         ExpenseCategory.food,
         ExpenseCategory.transport,
       ]);

@@ -47,6 +47,8 @@ ThemeData buildAppTheme() {
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
       backgroundColor: AppColors.coral,
       foregroundColor: Colors.white,
+      // 기본은 모서리 둥근 사각형 → 앱 아이콘의 동전처럼 원형으로.
+      shape: CircleBorder(),
     ),
     dialogTheme: const DialogThemeData(backgroundColor: AppColors.card),
   );

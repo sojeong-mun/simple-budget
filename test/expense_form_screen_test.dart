@@ -61,10 +61,10 @@ void main() {
   testWidgets('카테고리 칩을 누르면 선택이 바뀐다 (하나만 선택)', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: ExpenseFormScreen()));
 
-    await tester.tap(find.widgetWithText(ChoiceChip, '쇼핑'));
+    await tester.tap(find.widgetWithText(ChoiceChip, '잡화'));
     await tester.pump();
 
-    expect(_isSelected(tester, '쇼핑'), isTrue);
+    expect(_isSelected(tester, '잡화'), isTrue);
     expect(_isSelected(tester, '식비'), isFalse);
   });
 
