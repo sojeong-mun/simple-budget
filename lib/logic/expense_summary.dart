@@ -1,15 +1,5 @@
 import 'package:study_app/models/expense.dart';
 
-/// 하루치 지출 묶음.
-class DailyGroup {
-  const DailyGroup({required this.date, required this.expenses});
-
-  final DateTime date;
-  final List<Expense> expenses;
-
-  int get total => totalAmount(expenses);
-}
-
 /// 날짜에서 연·월만 남긴다. (2026-10-03 → 2026-10-01)
 DateTime monthOf(DateTime date) => DateTime(date.year, date.month);
 
@@ -24,19 +14,28 @@ List<Expense> expensesInMonth(Iterable<Expense> expenses, DateTime month) {
       .toList();
 }
 
-/// 같은 날짜끼리 묶는다. 입력 순서(정렬)를 그대로 유지한다.
-List<DailyGroup> groupByDay(Iterable<Expense> expenses) {
-  final groups = <DateTime, List<Expense>>{};
+/// [day]와 같은 날짜의 지출만 고른다. 시각은 무시한다.
+List<Expense> expensesOnDay(Iterable<Expense> expenses, DateTime day) {
+  return expenses
+      .where(
+        (e) =>
+            e.date.year == day.year &&
+            e.date.month == day.month &&
+            e.date.day == day.day,
+      )
+      .toList();
+}
+
+/// 일(1~31) → 그날 지출 합계. 한 달치 지출을 넣어 달력 칸에 표시할 때 쓴다.
+/// 지출이 없는 날은 Map에 들어가지 않는다.
+Map<int, int> dailyTotals(Iterable<Expense> expenses) {
+  final totals = <int, int>{};
   for (final expense in expenses) {
-    final day = DateTime(
-      expense.date.year,
-      expense.date.month,
+    totals.update(
       expense.date.day,
+      (sum) => sum + expense.amount,
+      ifAbsent: () => expense.amount,
     );
-    groups.putIfAbsent(day, () => []).add(expense);
   }
-  return [
-    for (final entry in groups.entries)
-      DailyGroup(date: entry.key, expenses: entry.value),
-  ];
+  return totals;
 }

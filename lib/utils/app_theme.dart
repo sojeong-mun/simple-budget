@@ -22,6 +22,9 @@ abstract final class AppColors {
 
   /// 예산 초과·삭제.
   static const danger = Color(0xFFB5473A);
+
+  /// 달력의 토요일 글자.
+  static const saturday = Color(0xFF3F6E9A);
 }
 
 ThemeData buildAppTheme() {

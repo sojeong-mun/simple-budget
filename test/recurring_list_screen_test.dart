@@ -4,7 +4,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:study_app/models/expense_category.dart';
 import 'package:study_app/models/recurring_expense.dart';
 import 'package:study_app/models/repeat_rule.dart';
-import 'package:study_app/screens/expense_list_screen.dart';
+import 'package:study_app/screens/home_screen.dart';
 import 'package:study_app/screens/recurring_list_screen.dart';
 
 import 'fakes/fake_budget_repository.dart';
@@ -127,11 +127,16 @@ void main() {
       WidgetTester tester,
       List<RecurringExpense> recurring,
     ) async {
+      // 달력 아래 목록까지 한 화면에 보이도록 테스트 화면을 세로로 길게 만든다.
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
       final expenseRepository = FakeExpenseRepository();
       final recurringRepository = FakeRecurringExpenseRepository(recurring);
       await tester.pumpWidget(
         MaterialApp(
-          home: ExpenseListScreen(
+          home: HomeScreen(
             repository: expenseRepository,
             budgetRepository: FakeBudgetRepository(),
             recurringRepository: recurringRepository,
@@ -156,7 +161,11 @@ void main() {
 
     testWidgets('기한 된 게 없으면 알림이 뜨지 않는다', (tester) async {
       await pumpList(tester, [
-        _recurring('later', '보험', startDate: _today.add(const Duration(days: 3))),
+        _recurring(
+          'later',
+          '보험',
+          startDate: _today.add(const Duration(days: 3)),
+        ),
       ]);
 
       expect(find.textContaining('건을 기록했어요'), findsNothing);

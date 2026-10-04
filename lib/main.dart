@@ -8,7 +8,7 @@ import 'package:study_app/data/hive_budget_repository.dart';
 import 'package:study_app/data/hive_expense_repository.dart';
 import 'package:study_app/data/hive_recurring_expense_repository.dart';
 import 'package:study_app/data/recurring_expense_repository.dart';
-import 'package:study_app/screens/expense_list_screen.dart';
+import 'package:study_app/screens/home_screen.dart';
 import 'package:study_app/utils/app_theme.dart';
 
 Future<void> main() async {
@@ -57,7 +57,7 @@ class LedgerApp extends StatelessWidget {
         color: AppColors.background,
         child: SafeArea(top: false, child: child!),
       ),
-      home: ExpenseListScreen(
+      home: HomeScreen(
         repository: repository,
         budgetRepository: budgetRepository,
         recurringRepository: recurringRepository,

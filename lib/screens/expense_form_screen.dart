@@ -10,10 +10,13 @@ import 'package:study_app/widgets/category_selector.dart';
 ///
 /// 저장하면 입력한 지출을 이전 화면으로 돌려준다(`Navigator.pop`).
 class ExpenseFormScreen extends StatefulWidget {
-  const ExpenseFormScreen({super.key, this.expense});
+  const ExpenseFormScreen({super.key, this.expense, this.initialDate});
 
   /// 수정할 지출. null이면 새 지출을 추가한다.
   final Expense? expense;
+
+  /// 새 지출의 날짜 기본값. null이면 오늘. (수정할 때는 무시)
+  final DateTime? initialDate;
 
   @override
   State<ExpenseFormScreen> createState() => _ExpenseFormScreenState();
@@ -38,7 +41,9 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
       text: expense == null ? null : formatNumber(expense.amount),
     );
     _memoController = TextEditingController(text: expense?.memo);
-    _date = expense?.date ?? DateUtils.dateOnly(DateTime.now());
+    _date =
+        expense?.date ??
+        DateUtils.dateOnly(widget.initialDate ?? DateTime.now());
     // 새 지출은 가장 자주 쓰는 식비를 미리 선택해 둔다.
     _category = expense?.category ?? ExpenseCategory.food;
   }
@@ -98,9 +103,8 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
               Text(
                 '정기 지출로 기록된 지출이에요. 내용·금액·카테고리·메모를 바꾸면 '
                 '같은 정기 지출의 다른 날짜와 정기 지출 설정도 함께 바뀌어요.',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).hintColor,
-                ),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: Theme.of(context).hintColor),
               ),
               const SizedBox(height: 16),
             ],

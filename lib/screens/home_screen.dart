@@ -12,35 +12,41 @@ import 'package:study_app/widgets/budget_dialog.dart';
 import 'package:study_app/widgets/budget_progress.dart';
 import 'package:study_app/widgets/day_header.dart';
 import 'package:study_app/widgets/expense_tile.dart';
+import 'package:study_app/widgets/month_calendar.dart';
 import 'package:study_app/widgets/month_summary_header.dart';
 
-/// 지출 목록 화면. 선택한 달의 지출을 날짜별로 묶어 보여주고,
-/// 추가·수정·삭제를 저장소에 반영한다.
-class ExpenseListScreen extends StatefulWidget {
-  const ExpenseListScreen({
+/// 메인 화면. 선택한 달을 달력으로 보여주고, 달력에서 고른 날짜의 지출 목록을 아래에 보여준다.
+/// 지출 추가·수정·삭제를 저장소에 반영한다.
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({
     super.key,
     required this.repository,
     required this.budgetRepository,
     required this.recurringRepository,
-    this.initialMonth,
+    this.initialDay,
   });
 
   final ExpenseRepository repository;
   final BudgetRepository budgetRepository;
   final RecurringExpenseRepository recurringRepository;
 
-  /// 처음 보여줄 달. null이면 이번 달. (테스트에서 날짜를 고정할 때 사용)
-  final DateTime? initialMonth;
+  /// 처음 선택할 날짜. null이면 오늘. (테스트에서 날짜를 고정할 때 사용)
+  final DateTime? initialDay;
 
   @override
-  State<ExpenseListScreen> createState() => _ExpenseListScreenState();
+  State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _ExpenseListScreenState extends State<ExpenseListScreen> {
+class _HomeScreenState extends State<HomeScreen> {
   late final List<Expense> _expenses = widget.repository.getAll()
     ..sort(_newestFirst);
 
-  late DateTime _month = monthOf(widget.initialMonth ?? DateTime.now());
+  /// 달력에서 선택한 날짜. 보여줄 달도 이 날짜로 정한다.
+  late DateTime _selectedDay = DateUtils.dateOnly(
+    widget.initialDay ?? DateTime.now(),
+  );
+
+  DateTime get _month => monthOf(_selectedDay);
 
   late int? _budget = widget.budgetRepository.getMonthlyBudget();
 
@@ -80,9 +86,8 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
     if (recorded == 0 || !mounted) return;
 
     _reloadExpenses();
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('정기 지출 $recorded건을 기록했어요')));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('정기 지출 $recorded건을 기록했어요')));
   }
 
   Future<void> _openRecurring() async {
@@ -114,7 +119,10 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
 
   void _moveMonth(int delta) {
     // DateTime은 13월 → 다음 해 1월, 0월 → 전년 12월로 알아서 넘겨준다.
-    setState(() => _month = DateTime(_month.year, _month.month + delta));
+    final month = DateTime(_month.year, _month.month + delta);
+    final today = DateUtils.dateOnly(DateTime.now());
+    // 이번 달로 오면 오늘을, 다른 달이면 1일을 선택한다.
+    setState(() => _selectedDay = month == monthOf(today) ? today : month);
   }
 
   void _openStats() {
@@ -133,7 +141,10 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
   Future<void> _addExpense() async {
     final added = await Navigator.push<Expense>(
       context,
-      MaterialPageRoute(builder: (context) => const ExpenseFormScreen()),
+      MaterialPageRoute(
+        // 달력에서 고른 날짜를 기본 날짜로 채워 둔다.
+        builder: (context) => ExpenseFormScreen(initialDate: _selectedDay),
+      ),
     );
     if (added == null) return;
 
@@ -143,7 +154,7 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
       _expenses
         ..add(added)
         ..sort(_newestFirst);
-      _month = monthOf(added.date);
+      _selectedDay = DateUtils.dateOnly(added.date);
     });
   }
 
@@ -164,7 +175,7 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
     );
     if (!mounted) return;
     _reloadExpenses();
-    setState(() => _month = monthOf(edited.date));
+    setState(() => _selectedDay = DateUtils.dateOnly(edited.date));
   }
 
   Future<void> _deleteExpense(Expense expense) async {
@@ -204,6 +215,7 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
     final monthExpenses = expensesInMonth(_expenses, _month);
     final monthTotal = totalAmount(monthExpenses);
     final isLatestMonth = !_month.isBefore(monthOf(DateTime.now()));
+    final dayExpenses = expensesOnDay(monthExpenses, _selectedDay);
 
     return Scaffold(
       appBar: AppBar(
@@ -221,7 +233,10 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
           ),
         ],
       ),
-      body: Column(
+      // 달력 + 목록이 작은 화면을 넘칠 수 있으므로 화면 전체를 한 번에 스크롤한다.
+      body: ListView(
+        // 마지막 줄이 + 버튼에 가려지지 않도록 아래 여백을 둔다.
+        padding: const EdgeInsets.only(bottom: 88),
         children: [
           MonthSummaryHeader(
             month: _month,
@@ -234,22 +249,22 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
             spent: monthTotal,
             onEdit: _editBudget,
           ),
-          const Divider(height: 1),
-          Expanded(
-            child: monthExpenses.isEmpty
-                ? const Center(child: Text('이 달에 기록된 지출이 없어요'))
-                : ListView(
-                    // 마지막 줄이 + 버튼에 가려지지 않도록 아래 여백을 둔다.
-                    padding: const EdgeInsets.only(bottom: 88),
-                    children: [
-                      for (final group in groupByDay(monthExpenses)) ...[
-                        DayHeader(date: group.date, total: group.total),
-                        for (final expense in group.expenses)
-                          _buildTile(expense),
-                      ],
-                    ],
-                  ),
+          const SizedBox(height: 8),
+          MonthCalendar(
+            month: _month,
+            dailyTotals: dailyTotals(monthExpenses),
+            selectedDay: _selectedDay,
+            onDaySelected: (day) => setState(() => _selectedDay = day),
           ),
+          const SizedBox(height: 8),
+          DayHeader(date: _selectedDay, total: totalAmount(dayExpenses)),
+          if (dayExpenses.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 32),
+              child: Center(child: Text('이 날 기록된 지출이 없어요')),
+            )
+          else
+            for (final expense in dayExpenses) _buildTile(expense),
         ],
       ),
       floatingActionButton: FloatingActionButton(

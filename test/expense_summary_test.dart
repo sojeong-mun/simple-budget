@@ -2,13 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:study_app/logic/expense_summary.dart';
 import 'package:study_app/models/expense.dart';
 
-Expense _expense(String id, int amount, DateTime date) => Expense(
-  id: id,
-  title: id,
-  amount: amount,
-  date: date,
-  createdAt: date,
-);
+Expense _expense(String id, int amount, DateTime date) =>
+    Expense(id: id, title: id, amount: amount, date: date, createdAt: date);
 
 void main() {
   final oct3a = _expense('oct3a', 9000, DateTime(2026, 10, 3));
@@ -33,21 +28,19 @@ void main() {
     expect(result, [oct3a, oct1]);
   });
 
-  test('groupByDay: 같은 날짜끼리 묶고 순서를 유지한다', () {
-    final groups = groupByDay([oct3a, oct3b, oct1]);
-
-    expect(groups, hasLength(2));
-    expect(groups[0].date, DateTime(2026, 10, 3));
-    expect(groups[0].expenses, [oct3a, oct3b]);
-    expect(groups[0].total, 13500);
-    expect(groups[1].date, DateTime(2026, 10, 1));
-    expect(groups[1].expenses, [oct1]);
+  test('dailyTotals: 일(day)별 합계를 만들고, 지출 없는 날은 빠진다', () {
+    expect(dailyTotals([oct3a, oct3b, oct1]), {3: 13500, 1: 15000});
+    expect(dailyTotals([]), isEmpty);
   });
 
-  test('groupByDay: 같은 날이면 시각이 달라도 한 묶음이다', () {
+  test('expensesOnDay: 같은 날이면 시각이 달라도 고른다', () {
     final morning = _expense('m', 1000, DateTime(2026, 10, 3, 8));
     final night = _expense('n', 2000, DateTime(2026, 10, 3, 23));
 
-    expect(groupByDay([morning, night]), hasLength(1));
+    expect(expensesOnDay([morning, oct1, night], DateTime(2026, 10, 3)), [
+      morning,
+      night,
+    ]);
+    expect(expensesOnDay([oct3a, sep30], DateTime(2026, 9, 3)), isEmpty);
   });
 }

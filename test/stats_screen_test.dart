@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:study_app/models/expense.dart';
 import 'package:study_app/models/expense_category.dart';
-import 'package:study_app/screens/expense_list_screen.dart';
+import 'package:study_app/screens/home_screen.dart';
 import 'package:study_app/screens/stats_screen.dart';
 
 import 'fakes/fake_budget_repository.dart';
@@ -89,11 +89,11 @@ void main() {
   testWidgets('목록 화면의 통계 버튼으로 같은 달 통계 화면이 열린다', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        home: ExpenseListScreen(
+        home: HomeScreen(
           repository: FakeExpenseRepository(_expenses),
           budgetRepository: FakeBudgetRepository(),
           recurringRepository: FakeRecurringExpenseRepository(),
-          initialMonth: _october,
+          initialDay: _october,
         ),
       ),
     );

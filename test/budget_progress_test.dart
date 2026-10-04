@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:study_app/models/expense.dart';
-import 'package:study_app/screens/expense_list_screen.dart';
+import 'package:study_app/screens/home_screen.dart';
 
 import 'fakes/fake_budget_repository.dart';
 import 'fakes/fake_expense_repository.dart';
@@ -10,13 +10,8 @@ import 'fakes/fake_recurring_expense_repository.dart';
 
 final _october = DateTime(2026, 10);
 
-Expense _expense(String id, int amount, DateTime date) => Expense(
-  id: id,
-  title: id,
-  amount: amount,
-  date: date,
-  createdAt: date,
-);
+Expense _expense(String id, int amount, DateTime date) =>
+    Expense(id: id, title: id, amount: amount, date: date, createdAt: date);
 
 /// 10월 지출 75,000원 + 9월 지출 50,000원이 있는 목록 화면.
 Future<FakeBudgetRepository> _pumpScreen(
@@ -26,7 +21,7 @@ Future<FakeBudgetRepository> _pumpScreen(
   final budgetRepository = FakeBudgetRepository(budget);
   await tester.pumpWidget(
     MaterialApp(
-      home: ExpenseListScreen(
+      home: HomeScreen(
         repository: FakeExpenseRepository([
           _expense('oct1', 50000, DateTime(2026, 10, 3)),
           _expense('oct2', 25000, DateTime(2026, 10, 2)),
@@ -34,17 +29,15 @@ Future<FakeBudgetRepository> _pumpScreen(
         ]),
         budgetRepository: budgetRepository,
         recurringRepository: FakeRecurringExpenseRepository(),
-        initialMonth: _october,
+        initialDay: _october,
       ),
     ),
   );
   return budgetRepository;
 }
 
-LinearProgressIndicator _progressBar(WidgetTester tester) =>
-    tester.widget<LinearProgressIndicator>(
-      find.byType(LinearProgressIndicator),
-    );
+LinearProgressIndicator _progressBar(WidgetTester tester) => tester
+    .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator));
 
 void main() {
   setUpAll(() => initializeDateFormatting('ko'));
