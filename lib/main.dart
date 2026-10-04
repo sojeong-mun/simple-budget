@@ -7,6 +7,8 @@ import 'package:study_app/data/expense_repository.dart';
 import 'package:study_app/data/hive_budget_repository.dart';
 import 'package:study_app/data/hive_expense_repository.dart';
 import 'package:study_app/data/hive_recurring_expense_repository.dart';
+import 'package:study_app/data/local_photo_storage.dart';
+import 'package:study_app/data/photo_storage.dart';
 import 'package:study_app/data/recurring_expense_repository.dart';
 import 'package:study_app/screens/home_screen.dart';
 import 'package:study_app/utils/app_theme.dart';
@@ -19,12 +21,14 @@ Future<void> main() async {
   final repository = await HiveExpenseRepository.open();
   final budgetRepository = await HiveBudgetRepository.open();
   final recurringRepository = await HiveRecurringExpenseRepository.open();
+  final photoStorage = await LocalPhotoStorage.open();
 
   runApp(
     LedgerApp(
       repository: repository,
       budgetRepository: budgetRepository,
       recurringRepository: recurringRepository,
+      photoStorage: photoStorage,
     ),
   );
 }
@@ -35,11 +39,13 @@ class LedgerApp extends StatelessWidget {
     required this.repository,
     required this.budgetRepository,
     required this.recurringRepository,
+    required this.photoStorage,
   });
 
   final ExpenseRepository repository;
   final BudgetRepository budgetRepository;
   final RecurringExpenseRepository recurringRepository;
+  final PhotoStorage photoStorage;
 
   @override
   Widget build(BuildContext context) {
@@ -61,6 +67,7 @@ class LedgerApp extends StatelessWidget {
         repository: repository,
         budgetRepository: budgetRepository,
         recurringRepository: recurringRepository,
+        photoStorage: photoStorage,
       ),
     );
   }

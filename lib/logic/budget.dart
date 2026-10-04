@@ -33,3 +33,17 @@ class BudgetStatus {
     return BudgetLevel.safe;
   }
 }
+
+/// [today]가 속한 달의 남은 날 수 (오늘 포함). 10월 4일 → 28일.
+int daysLeftInMonth(DateTime today) {
+  // 다음 달 0일 = 이번 달 마지막 날.
+  final lastDay = DateTime(today.year, today.month + 1, 0).day;
+  return lastDay - today.day + 1;
+}
+
+/// 남은 예산을 이번 달 남은 날(오늘 포함)로 나눈 하루 사용 가능 금액. 원 단위 버림.
+/// 남은 예산이 없으면 0.
+int dailyAllowance({required int remaining, required DateTime today}) {
+  if (remaining <= 0) return 0;
+  return remaining ~/ daysLeftInMonth(today);
+}

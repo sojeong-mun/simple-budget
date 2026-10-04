@@ -4,8 +4,10 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:study_app/models/expense.dart';
 import 'package:study_app/models/expense_category.dart';
 import 'package:study_app/screens/home_screen.dart';
+import 'package:study_app/screens/photo_viewer_screen.dart';
 import 'package:study_app/widgets/month_calendar.dart';
 
+import 'fakes/fake_photo_storage.dart';
 import 'fakes/fake_budget_repository.dart';
 import 'fakes/fake_expense_repository.dart';
 import 'fakes/fake_recurring_expense_repository.dart';
@@ -59,6 +61,7 @@ Future<FakeExpenseRepository> _pumpScreen(
   WidgetTester tester,
   List<Expense> expenses, {
   DateTime? day,
+  FakePhotoStorage? photoStorage,
 }) async {
   // 달력 + 목록이 한 화면에 다 보이도록 테스트 화면을 세로로 길게 만든다.
   tester.view.physicalSize = const Size(800, 1600);
@@ -72,6 +75,7 @@ Future<FakeExpenseRepository> _pumpScreen(
         repository: repository,
         budgetRepository: FakeBudgetRepository(),
         recurringRepository: FakeRecurringExpenseRepository(),
+        photoStorage: photoStorage ?? FakePhotoStorage(),
         initialDay: day,
       ),
     ),
@@ -149,6 +153,12 @@ void main() {
       find.widgetWithIcon(IconButton, Icons.chevron_right),
     );
     expect(nextButton.onPressed, isNull);
+  });
+
+  testWidgets('오늘 날짜는 숫자 밑에 밑줄이 하나만 생긴다', (tester) async {
+    await _pumpScreen(tester, []);
+
+    expect(find.byKey(MonthCalendar.todayUnderlineKey), findsOneWidget);
   });
 
   testWidgets('날짜가 같으면 나중에 기록한 지출이 위에 온다', (tester) async {
@@ -254,5 +264,89 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('점심'), findsOneWidget);
     expect(repository.items.containsKey('a1'), isTrue);
+  });
+
+  group('사진', () {
+    final lunchWithPhotos = Expense(
+      id: 'p1',
+      title: '점심',
+      amount: 9000,
+      date: DateTime(2026, 10, 3),
+      createdAt: DateTime(2026, 10, 3, 12),
+      photos: const ['a.jpg', 'b.jpg'],
+    );
+
+    testWidgets('사진 있는 지출은 줄 아래에 사진이 보인다', (tester) async {
+      await _pumpScreen(tester, [lunchWithPhotos, _coffee], day: _oct3);
+
+      expect(find.byKey(const ValueKey('tile-photo-0')), findsOneWidget);
+      expect(find.byKey(const ValueKey('tile-photo-1')), findsOneWidget);
+    });
+
+    testWidgets('목록의 사진을 누르면 크게 보기 화면이 열린다', (tester) async {
+      await _pumpScreen(tester, [lunchWithPhotos], day: _oct3);
+
+      await tester.tap(find.byKey(const ValueKey('tile-photo-1')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PhotoViewerScreen), findsOneWidget);
+      expect(find.text('2 / 2'), findsOneWidget); // 누른 두 번째 사진부터
+    });
+
+    testWidgets('수정하면서 뺀 사진은 보관소에서도 지운다', (tester) async {
+      final storage = FakePhotoStorage();
+      final repository = await _pumpScreen(
+        tester,
+        [lunchWithPhotos],
+        day: _oct3,
+        photoStorage: storage,
+      );
+
+      await tester.tap(find.text('점심'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('사진 삭제').first);
+      await tester.pump();
+      await _tapSave(tester);
+      await tester.pumpAndSettle();
+
+      expect(repository.items['p1']!.photos, ['b.jpg']);
+      expect(storage.deleted, ['a.jpg']);
+    });
+
+    testWidgets('지출을 지우면 되돌리기 알림창이 닫힌 뒤 사진도 지운다', (tester) async {
+      final storage = FakePhotoStorage();
+      await _pumpScreen(
+        tester,
+        [lunchWithPhotos],
+        day: _oct3,
+        photoStorage: storage,
+      );
+
+      await tester.drag(find.text('점심'), const Offset(-500, 0));
+      await tester.pumpAndSettle();
+      expect(storage.deleted, isEmpty); // 아직 되돌릴 수 있다
+
+      await tester.pump(const Duration(seconds: 2)); // 알림창 시간(1.5초) 지남
+      await tester.pumpAndSettle();
+      expect(storage.deleted, ['a.jpg', 'b.jpg']);
+    });
+
+    testWidgets('되돌리기를 누르면 사진을 지우지 않는다', (tester) async {
+      final storage = FakePhotoStorage();
+      await _pumpScreen(
+        tester,
+        [lunchWithPhotos],
+        day: _oct3,
+        photoStorage: storage,
+      );
+
+      await tester.drag(find.text('점심'), const Offset(-500, 0));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('되돌리기'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('tile-photo-0')), findsOneWidget);
+      expect(storage.deleted, isEmpty);
+    });
   });
 }

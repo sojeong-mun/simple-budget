@@ -232,6 +232,30 @@ void main() {
       expect(expenseRepository.items['lunch']!.title, '점심'); // 무관한 지출은 그대로
     });
 
+    test('사진은 수정한 지출에만 남고 다른 날짜로 퍼지지 않는다', () async {
+      final (recurringRepository, expenseRepository) = await recorded();
+      final target = expenseRepository.items['rent_2']!;
+
+      await saveExpenseAndRecurring(
+        edited: Expense(
+          id: target.id,
+          title: '월세',
+          amount: target.amount,
+          date: target.date,
+          createdAt: target.createdAt,
+          category: target.category,
+          recurringId: 'rent',
+          photos: const ['receipt.jpg'],
+        ),
+        recurringRepository: recurringRepository,
+        expenseRepository: expenseRepository,
+      );
+
+      expect(expenseRepository.items['rent_2']!.photos, ['receipt.jpg']);
+      expect(expenseRepository.items['rent_0']!.photos, isEmpty);
+      expect(expenseRepository.items['rent_1']!.photos, isEmpty);
+    });
+
     test('정기 지출 설정을 수정하면 이미 기록된 지출도 바뀐다 (날짜는 그대로)', () async {
       final (recurringRepository, expenseRepository) = await recorded();
 

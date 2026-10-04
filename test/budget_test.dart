@@ -26,4 +26,17 @@ void main() {
     expect(_status(100000).level, BudgetLevel.warning); // 딱 맞게 쓴 건 초과 아님
     expect(_status(100001).level, BudgetLevel.over);
   });
+
+  test('daysLeftInMonth: 오늘을 포함한 이번 달 남은 날 수 (말일·윤년)', () {
+    expect(daysLeftInMonth(DateTime(2026, 10, 4)), 28);
+    expect(daysLeftInMonth(DateTime(2026, 10, 31)), 1);
+    expect(daysLeftInMonth(DateTime(2028, 2, 1)), 29);
+  });
+
+  test('dailyAllowance: 남은 예산을 남은 날로 나누고, 남은 예산이 없으면 0', () {
+    expect(dailyAllowance(remaining: 28000, today: DateTime(2026, 10, 4)), 1000);
+    expect(dailyAllowance(remaining: 100, today: DateTime(2026, 10, 1)), 3);
+    expect(dailyAllowance(remaining: 0, today: DateTime(2026, 10, 4)), 0);
+    expect(dailyAllowance(remaining: -5000, today: DateTime(2026, 10, 4)), 0);
+  });
 }

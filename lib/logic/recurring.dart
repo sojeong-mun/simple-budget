@@ -88,6 +88,8 @@ Future<void> applyToRecordedExpenses({
         category: source.category,
         memo: source.memo,
         recurringId: recurringId,
+        // 사진은 지출마다 따로 → 다른 날짜로 퍼뜨리지 않는다.
+        photos: expense.photos,
       ),
     );
   }

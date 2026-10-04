@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:study_app/models/expense.dart';
 import 'package:study_app/screens/home_screen.dart';
+import 'package:study_app/widgets/budget_progress.dart';
 
+import 'fakes/fake_photo_storage.dart';
 import 'fakes/fake_budget_repository.dart';
 import 'fakes/fake_expense_repository.dart';
 import 'fakes/fake_recurring_expense_repository.dart';
@@ -29,6 +31,7 @@ Future<FakeBudgetRepository> _pumpScreen(
         ]),
         budgetRepository: budgetRepository,
         recurringRepository: FakeRecurringExpenseRepository(),
+        photoStorage: FakePhotoStorage(),
         initialDay: _october,
       ),
     ),
@@ -136,5 +139,48 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('예산 해제'), findsNothing);
+  });
+
+  group('하루 사용 가능 금액', () {
+    Future<void> pumpProgress(
+      WidgetTester tester, {
+      required int spent,
+      DateTime? today,
+    }) {
+      return tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: BudgetProgress(
+              budget: 100000,
+              spent: spent,
+              onEdit: () {},
+              today: today,
+            ),
+          ),
+        ),
+      );
+    }
+
+    testWidgets('이번 달이면 남은 날과 하루 금액이 보인다', (tester) async {
+      // 남은 28,000원 ÷ 남은 28일(10/4~10/31) = 하루 1,000원
+      await pumpProgress(tester, spent: 72000, today: DateTime(2026, 10, 4));
+
+      expect(find.text('28,000원 남음'), findsOneWidget);
+      expect(find.text('남은 28일 · 하루 1,000원'), findsOneWidget);
+    });
+
+    testWidgets('예산을 넘었으면 하루 금액을 보여주지 않는다', (tester) async {
+      await pumpProgress(tester, spent: 120000, today: DateTime(2026, 10, 4));
+
+      expect(find.text('20,000원 초과'), findsOneWidget);
+      expect(find.textContaining('하루'), findsNothing);
+    });
+
+    testWidgets('지난 달(today 없음)은 하루 금액을 보여주지 않는다', (tester) async {
+      await pumpProgress(tester, spent: 50000);
+
+      expect(find.text('50,000원 남음'), findsOneWidget);
+      expect(find.textContaining('하루'), findsNothing);
+    });
   });
 }

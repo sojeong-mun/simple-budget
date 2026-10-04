@@ -63,4 +63,19 @@ void main() {
 
     expect(Expense.fromMap(original.toMap()).memo, isNull);
   });
+
+  test('photos는 저장·복원되고, 예전 데이터에는 없으면 빈 목록이다', () {
+    final original = Expense(
+      id: 'a3',
+      title: '마트',
+      amount: 32000,
+      date: DateTime(2026, 10, 3),
+      createdAt: DateTime(2026, 10, 3, 18),
+      photos: const ['1.jpg', '2.jpg'],
+    );
+    expect(Expense.fromMap(original.toMap()).photos, ['1.jpg', '2.jpg']);
+
+    final oldData = original.toMap()..remove('photos');
+    expect(Expense.fromMap(oldData).photos, isEmpty);
+  });
 }

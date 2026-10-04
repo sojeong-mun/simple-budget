@@ -111,7 +111,8 @@ class _RecurringListScreenState extends State<RecurringListScreen> {
           : ListView.separated(
               padding: const EdgeInsets.only(bottom: 88),
               itemCount: _items.length,
-              separatorBuilder: (context, index) => const Divider(height: 1),
+              separatorBuilder: (context, index) =>
+                  const Divider(height: 1, indent: 16, endIndent: 16),
               itemBuilder: (context, index) {
                 final recurring = _items[index];
                 return Dismissible(

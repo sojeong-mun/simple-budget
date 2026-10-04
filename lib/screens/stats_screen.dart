@@ -6,7 +6,7 @@ import 'package:study_app/utils/category_style.dart';
 import 'package:study_app/utils/formatters.dart';
 import 'package:study_app/widgets/category_pie_chart.dart';
 import 'package:study_app/widgets/month_summary_header.dart';
-import 'package:study_app/widgets/monthly_bar_chart.dart';
+import 'package:study_app/widgets/monthly_line_chart.dart';
 
 /// 통계 화면: 선택한 달의 카테고리별 비율 + 최근 6개월 추이.
 ///
@@ -16,10 +16,14 @@ class StatsScreen extends StatefulWidget {
     super.key,
     required this.expenses,
     required this.initialMonth,
+    this.budget,
   });
 
   final List<Expense> expenses;
   final DateTime initialMonth;
+
+  /// 한 달 예산. 6개월 추이에 예산선으로 표시한다. null이면 표시하지 않는다.
+  final int? budget;
 
   @override
   State<StatsScreen> createState() => _StatsScreenState();
@@ -50,7 +54,7 @@ class _StatsScreenState extends State<StatsScreen> {
             onPrevious: () => _moveMonth(-1),
             onNext: isLatestMonth ? null : () => _moveMonth(1),
           ),
-          const Divider(height: 1),
+          const Divider(height: 1, indent: 16, endIndent: 16),
           const _SectionTitle('카테고리별 지출'),
           if (categoryTotals.isEmpty)
             const Padding(
@@ -77,15 +81,16 @@ class _StatsScreenState extends State<StatsScreen> {
                 ),
               ),
           ],
-          const Divider(height: 32),
+          const Divider(height: 32, indent: 16, endIndent: 16),
           const _SectionTitle('최근 6개월 추이'),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: SizedBox(
               height: 200,
-              child: MonthlyBarChart(
+              child: MonthlyLineChart(
                 totals: monthlyTotals(widget.expenses, _month),
                 selectedMonth: _month,
+                budget: widget.budget,
               ),
             ),
           ),

@@ -7,6 +7,7 @@ import 'package:study_app/models/repeat_rule.dart';
 import 'package:study_app/screens/home_screen.dart';
 import 'package:study_app/screens/recurring_list_screen.dart';
 
+import 'fakes/fake_photo_storage.dart';
 import 'fakes/fake_budget_repository.dart';
 import 'fakes/fake_expense_repository.dart';
 import 'fakes/fake_recurring_expense_repository.dart';
@@ -140,6 +141,7 @@ void main() {
             repository: expenseRepository,
             budgetRepository: FakeBudgetRepository(),
             recurringRepository: recurringRepository,
+            photoStorage: FakePhotoStorage(),
           ),
         ),
       );
@@ -177,7 +179,7 @@ void main() {
         [],
       );
 
-      await tester.tap(find.byTooltip('정기 지출'));
+      await tester.tap(find.text('정기 지출 관리'));
       await tester.pumpAndSettle();
       expect(find.byType(RecurringListScreen), findsOneWidget);
 

@@ -7,6 +7,7 @@ import 'package:study_app/models/expense_category.dart';
 import 'package:study_app/screens/home_screen.dart';
 import 'package:study_app/screens/stats_screen.dart';
 
+import 'fakes/fake_photo_storage.dart';
 import 'fakes/fake_budget_repository.dart';
 import 'fakes/fake_expense_repository.dart';
 import 'fakes/fake_recurring_expense_repository.dart';
@@ -34,10 +35,23 @@ final _expenses = [
   _expense('영화', 15000, DateTime(2026, 9, 20), ExpenseCategory.culture),
 ];
 
-Future<void> _pumpStats(WidgetTester tester, List<Expense> expenses) {
+Future<void> _pumpStats(
+  WidgetTester tester,
+  List<Expense> expenses, {
+  int? budget,
+}) {
+  // 예산·카테고리·추이가 한 화면에 다 보이도록 테스트 화면을 세로로 길게 만든다.
+  tester.view.physicalSize = const Size(800, 1800);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+
   return tester.pumpWidget(
     MaterialApp(
-      home: StatsScreen(expenses: expenses, initialMonth: _october),
+      home: StatsScreen(
+        expenses: expenses,
+        initialMonth: _october,
+        budget: budget,
+      ),
     ),
   );
 }
@@ -71,7 +85,7 @@ void main() {
 
     expect(find.text('이 달에 기록된 지출이 없어요'), findsOneWidget);
     expect(find.byType(PieChart), findsNothing);
-    expect(find.byType(BarChart), findsOneWidget); // 월별 추이는 0원이어도 표시
+    expect(find.byType(LineChart), findsOneWidget); // 월별 추이는 0원이어도 표시
   });
 
   testWidgets('이전 달로 이동하면 그 달 통계로 바뀐다', (tester) async {
@@ -93,16 +107,31 @@ void main() {
           repository: FakeExpenseRepository(_expenses),
           budgetRepository: FakeBudgetRepository(),
           recurringRepository: FakeRecurringExpenseRepository(),
+          photoStorage: FakePhotoStorage(),
           initialDay: _october,
         ),
       ),
     );
 
-    await tester.tap(find.byTooltip('통계'));
+    await tester.tap(find.text('통계 보기'));
     await tester.pumpAndSettle();
 
     expect(find.byType(StatsScreen), findsOneWidget);
     expect(find.text('통계'), findsOneWidget);
     expect(find.text('2026년 10월'), findsOneWidget);
+  });
+
+  testWidgets('예산이 있으면 6개월 추이에 예산선이 보인다', (tester) async {
+    await _pumpStats(tester, _expenses, budget: 10000);
+
+    final chart = tester.widget<LineChart>(find.byType(LineChart));
+    expect(chart.data.extraLinesData.horizontalLines.single.y, 10000);
+  });
+
+  testWidgets('예산이 없으면 예산선이 없다', (tester) async {
+    await _pumpStats(tester, _expenses);
+
+    final chart = tester.widget<LineChart>(find.byType(LineChart));
+    expect(chart.data.extraLinesData.horizontalLines, isEmpty);
   });
 }

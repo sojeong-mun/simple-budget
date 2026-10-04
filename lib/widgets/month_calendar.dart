@@ -91,9 +91,6 @@ class MonthCalendar extends StatelessWidget {
     final total = dailyTotals[day];
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(8),
-      side: isToday && !isSelected
-          ? const BorderSide(color: AppColors.coral)
-          : BorderSide.none,
     );
 
     return Padding(
@@ -106,33 +103,13 @@ class MonthCalendar extends StatelessWidget {
           onTap: isFuture ? null : () => onDaySelected(date),
           child: SizedBox(
             height: _cellHeight - 4,
-            child: Column(
-              children: [
-                const SizedBox(height: 6),
-                Text(
-                  '$day',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: isFuture
-                        ? theme.disabledColor
-                        : _weekdayColor(column),
-                    fontWeight: isToday ? FontWeight.bold : null,
-                  ),
-                ),
-                if (total != null)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    // 큰 금액도 칸 안에 들어가도록 글자를 줄인다.
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        formatNumber(total),
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: AppColors.coralDeep,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
+            child: _buildDayContent(
+              theme,
+              day,
+              column,
+              isToday,
+              isFuture,
+              total,
             ),
           ),
         ),
@@ -140,7 +117,63 @@ class MonthCalendar extends StatelessWidget {
     );
   }
 
+  /// 칸 가운데: 날짜 숫자 + 그날 합계.
+  Widget _buildDayContent(
+    ThemeData theme,
+    int day,
+    int column,
+    bool isToday,
+    bool isFuture,
+    int? total,
+  ) {
+    return SizedBox(
+      width: double.infinity,
+      child: Column(
+        children: [
+          const SizedBox(height: 9),
+          Text(
+            '$day',
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: isFuture ? theme.disabledColor : _weekdayColor(column),
+              fontWeight: isToday ? FontWeight.bold : null,
+              // 줄 높이를 글자 크기에 딱 맞춰 숫자 위아래 빈 공간을 없앤다. → 밑줄이 숫자에 붙는다.
+              height: 1,
+            ),
+          ),
+          // 오늘은 숫자 밑에 짧은 밑줄. 다른 날도 같은 높이를 비워 둬서 금액 줄 위치를 맞춘다.
+          Container(
+            key: isToday ? todayUnderlineKey : null,
+            width: 12,
+            height: 2,
+            margin: const EdgeInsets.only(top: 1, bottom: 4),
+            decoration: BoxDecoration(
+              color: isToday ? AppColors.coral : null,
+              borderRadius: BorderRadius.circular(1),
+            ),
+          ),
+          if (total != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              // 큰 금액도 칸 안에 들어가도록 글자를 줄인다.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  formatNumber(total),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: AppColors.coralDeep,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   static const _cellHeight = 56.0;
+
+  /// 테스트에서 오늘 밑줄을 찾을 때 쓰는 key.
+  static const todayUnderlineKey = ValueKey('today-underline');
 
   /// 일요일은 빨강, 토요일은 파랑 계열, 평일은 기본 글자색.
   static Color? _weekdayColor(int column) => switch (column) {

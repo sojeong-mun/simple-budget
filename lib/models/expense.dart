@@ -11,6 +11,7 @@ class Expense {
     this.category = ExpenseCategory.etc,
     this.memo,
     this.recurringId,
+    this.photos = const [],
   });
 
   /// [toMap]으로 저장한 Map을 다시 Expense로 만든다.
@@ -26,6 +27,8 @@ class Expense {
       memo: map['memo'] as String?,
       // 정기 지출 기능 이전 데이터에는 없다 → null.
       recurringId: map['recurringId'] as String?,
+      // 사진 기능 이전 데이터에는 없다 → 빈 목록.
+      photos: List<String>.from(map['photos'] as List? ?? const []),
     );
   }
 
@@ -53,6 +56,9 @@ class Expense {
   /// 정기 지출로 자동 기록된 경우 그 정기 지출의 id. 직접 입력한 지출은 null.
   final String? recurringId;
 
+  /// 첨부한 사진들의 저장 이름 (PhotoStorage 기준). 없으면 빈 목록.
+  final List<String> photos;
+
   /// 저장소에 넣을 수 있는 Map으로 바꾼다. 날짜는 읽기 쉬운 문자열로 저장한다.
   Map<String, Object?> toMap() {
     return {
@@ -64,6 +70,7 @@ class Expense {
       'category': category.name,
       'memo': memo,
       'recurringId': recurringId,
+      'photos': photos,
     };
   }
 
@@ -71,5 +78,5 @@ class Expense {
   String toString() =>
       'Expense(id: $id, title: $title, amount: $amount, date: $date, '
       'createdAt: $createdAt, category: ${category.name}, memo: $memo, '
-      'recurringId: $recurringId)';
+      'recurringId: $recurringId, photos: $photos)';
 }

@@ -10,14 +10,20 @@ class BudgetProgress extends StatelessWidget {
     required this.budget,
     required this.spent,
     required this.onEdit,
+    this.today,
   });
 
   final int? budget;
   final int spent;
   final VoidCallback onEdit;
 
+  /// 오늘. 이번 달을 보고 있을 때만 넘긴다 → 하루 사용 가능 금액을 보여준다.
+  /// 지난 달이면 null (남은 날이 없으니 표시하지 않는다).
+  final DateTime? today;
+
   @override
   Widget build(BuildContext context) {
+    final today = this.today;
     final budget = this.budget;
     if (budget == null) {
       return Padding(
@@ -38,8 +44,9 @@ class BudgetProgress extends StatelessWidget {
       BudgetLevel.over => theme.colorScheme.error,
     };
     // 옐로는 밝아서 글자로 쓰면 안 읽힌다 → 글자만 진한 색.
-    final textColor =
-        status.level == BudgetLevel.warning ? AppColors.warningText : color;
+    final textColor = status.level == BudgetLevel.warning
+        ? AppColors.warningText
+        : color;
     final remaining = status.remaining;
 
     return InkWell(
@@ -79,13 +86,25 @@ class BudgetProgress extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 6),
-            Text(
-              remaining >= 0
-                  ? '${formatWon(remaining)} 남음'
-                  : '${formatWon(-remaining)} 초과',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: status.level == BudgetLevel.over ? color : null,
-              ),
+            Row(
+              children: [
+                Text(
+                  remaining >= 0
+                      ? '${formatWon(remaining)} 남음'
+                      : '${formatWon(-remaining)} 초과',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: status.level == BudgetLevel.over ? color : null,
+                  ),
+                ),
+                const Spacer(),
+                // 이번 달을 보고 있고 남은 예산이 있을 때만: 남은 날 동안 하루 얼마씩 쓸 수 있는지.
+                if (today != null && remaining > 0)
+                  Text(
+                    '남은 ${daysLeftInMonth(today)}일 · 하루 '
+                    '${formatWon(dailyAllowance(remaining: remaining, today: today))}',
+                    style: theme.textTheme.bodySmall,
+                  ),
+              ],
             ),
           ],
         ),

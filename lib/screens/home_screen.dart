@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:study_app/data/budget_repository.dart';
 import 'package:study_app/data/expense_repository.dart';
+import 'package:study_app/data/photo_storage.dart';
 import 'package:study_app/data/recurring_expense_repository.dart';
 import 'package:study_app/logic/expense_summary.dart';
 import 'package:study_app/logic/recurring.dart';
 import 'package:study_app/models/expense.dart';
 import 'package:study_app/screens/expense_form_screen.dart';
 import 'package:study_app/screens/recurring_list_screen.dart';
+import 'package:study_app/screens/photo_viewer_screen.dart';
 import 'package:study_app/screens/stats_screen.dart';
 import 'package:study_app/widgets/budget_dialog.dart';
 import 'package:study_app/widgets/budget_progress.dart';
@@ -23,12 +25,14 @@ class HomeScreen extends StatefulWidget {
     required this.repository,
     required this.budgetRepository,
     required this.recurringRepository,
+    required this.photoStorage,
     this.initialDay,
   });
 
   final ExpenseRepository repository;
   final BudgetRepository budgetRepository;
   final RecurringExpenseRepository recurringRepository;
+  final PhotoStorage photoStorage;
 
   /// 처음 선택할 날짜. null이면 오늘. (테스트에서 날짜를 고정할 때 사용)
   final DateTime? initialDay;
@@ -133,6 +137,7 @@ class _HomeScreenState extends State<HomeScreen> {
           // 통계 화면은 보기 전용 → 수정할 수 없는 복사본을 넘긴다.
           expenses: List.unmodifiable(_expenses),
           initialMonth: _month,
+          budget: _budget,
         ),
       ),
     );
@@ -143,7 +148,10 @@ class _HomeScreenState extends State<HomeScreen> {
       context,
       MaterialPageRoute(
         // 달력에서 고른 날짜를 기본 날짜로 채워 둔다.
-        builder: (context) => ExpenseFormScreen(initialDate: _selectedDay),
+        builder: (context) => ExpenseFormScreen(
+          photoStorage: widget.photoStorage,
+          initialDate: _selectedDay,
+        ),
       ),
     );
     if (added == null) return;
@@ -162,7 +170,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final edited = await Navigator.push<Expense>(
       context,
       MaterialPageRoute(
-        builder: (context) => ExpenseFormScreen(expense: expense),
+        builder: (context) => ExpenseFormScreen(
+          photoStorage: widget.photoStorage,
+          expense: expense,
+        ),
       ),
     );
     if (edited == null) return;
@@ -173,29 +184,42 @@ class _HomeScreenState extends State<HomeScreen> {
       recurringRepository: widget.recurringRepository,
       expenseRepository: widget.repository,
     );
+    // 수정하면서 뺀 사진은 더 쓰는 곳이 없으니 파일도 지운다.
+    await _deletePhotos(
+      expense.photos.where((name) => !edited.photos.contains(name)),
+    );
     if (!mounted) return;
     _reloadExpenses();
     setState(() => _selectedDay = DateUtils.dateOnly(edited.date));
+  }
+
+  Future<void> _deletePhotos(Iterable<String> names) async {
+    for (final name in names) {
+      await widget.photoStorage.delete(name);
+    }
   }
 
   Future<void> _deleteExpense(Expense expense) async {
     // Dismissible로 밀어낸 줄은 바로 목록에서 빼야 하므로 화면부터 갱신한다.
     setState(() => _expenses.remove(expense));
 
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('${expense.title} 삭제됨'),
-          // 버튼(action)이 있는 SnackBar는 기본값이 '안 사라짐'이라 직접 꺼준다.
-          persist: false,
-          duration: const Duration(milliseconds: 1500),
-          action: SnackBarAction(
-            label: '되돌리기',
-            onPressed: () => _restoreExpense(expense),
-          ),
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    final snackBar = messenger.showSnackBar(
+      SnackBar(
+        content: Text('${expense.title} 삭제됨'),
+        // 버튼(action)이 있는 SnackBar는 기본값이 '안 사라짐'이라 직접 꺼준다.
+        persist: false,
+        duration: const Duration(milliseconds: 1500),
+        action: SnackBarAction(
+          label: '되돌리기',
+          onPressed: () => _restoreExpense(expense),
         ),
-      );
+      ),
+    );
+    // 사진 파일은 되돌리기를 못 하게 된 뒤(알림창이 닫힌 뒤)에 지운다.
+    snackBar.closed.then((reason) {
+      if (reason != SnackBarClosedReason.action) _deletePhotos(expense.photos);
+    });
 
     await widget.repository.delete(expense.id);
   }
@@ -221,16 +245,10 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Text('Simple Budget'),
         actions: [
-          IconButton(
-            onPressed: _openRecurring,
-            tooltip: '정기 지출',
-            icon: const Icon(Icons.event_repeat),
-          ),
-          IconButton(
-            onPressed: _openStats,
-            tooltip: '통계',
-            icon: const Icon(Icons.bar_chart),
-          ),
+          // 아이콘만으론 뜻이 잘 안 읽혀서 글자 버튼으로 둔다.
+          TextButton(onPressed: _openRecurring, child: const Text('정기 지출 관리')),
+          TextButton(onPressed: _openStats, child: const Text('통계 보기')),
+          const SizedBox(width: 4),
         ],
       ),
       // 달력 + 목록이 작은 화면을 넘칠 수 있으므로 화면 전체를 한 번에 스크롤한다.
@@ -248,6 +266,7 @@ class _HomeScreenState extends State<HomeScreen> {
             budget: _budget,
             spent: monthTotal,
             onEdit: _editBudget,
+            today: isLatestMonth ? DateUtils.dateOnly(DateTime.now()) : null,
           ),
           const SizedBox(height: 8),
           MonthCalendar(
@@ -276,6 +295,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildTile(Expense expense) {
+    final photoFiles = expense.photos.map(widget.photoStorage.fileOf).toList();
     final colors = Theme.of(context).colorScheme;
 
     return Dismissible(
@@ -288,7 +308,18 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Icon(Icons.delete, color: colors.onError),
       ),
       onDismissed: (_) => _deleteExpense(expense),
-      child: ExpenseTile(expense: expense, onTap: () => _editExpense(expense)),
+      child: ExpenseTile(
+        expense: expense,
+        onTap: () => _editExpense(expense),
+        photoFiles: photoFiles,
+        onOpenPhoto: (index) => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) =>
+                PhotoViewerScreen(files: photoFiles, initialIndex: index),
+          ),
+        ),
+      ),
     );
   }
 }
