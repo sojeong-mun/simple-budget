@@ -264,7 +264,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           BudgetProgress(
             budget: _budget,
-            spent: monthTotal,
+            spent: totalAmount(variableExpenses(monthExpenses)),
             onEdit: _editBudget,
             today: isLatestMonth ? DateUtils.dateOnly(DateTime.now()) : null,
           ),

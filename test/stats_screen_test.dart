@@ -133,5 +133,27 @@ void main() {
 
     final chart = tester.widget<LineChart>(find.byType(LineChart));
     expect(chart.data.extraLinesData.horizontalLines, isEmpty);
+    expect(chart.data.lineBarsData, hasLength(1));
+    expect(find.textContaining('고정 지출 제외'), findsNothing);
+  });
+
+  testWidgets('예산이 있으면 고정 지출을 뺀 선과 범례가 함께 보인다', (tester) async {
+    final rent = Expense(
+      id: 'rent_0',
+      title: '월세',
+      amount: 500000,
+      date: DateTime(2026, 10, 1),
+      createdAt: DateTime(2026, 10, 1),
+      recurringId: 'rent',
+    );
+    await _pumpStats(tester, [..._expenses, rent], budget: 100000);
+
+    final chart = tester.widget<LineChart>(find.byType(LineChart));
+    final [total, variable] = chart.data.lineBarsData;
+    // 마지막 점 = 10월
+    expect(total.spots.last.y, 512000);
+    expect(variable.spots.last.y, 12000);
+    expect(find.text('전체 지출'), findsOneWidget);
+    expect(find.text('고정 지출 제외 (예산 비교)'), findsOneWidget);
   });
 }

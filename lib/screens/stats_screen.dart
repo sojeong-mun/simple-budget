@@ -22,7 +22,8 @@ class StatsScreen extends StatefulWidget {
   final List<Expense> expenses;
   final DateTime initialMonth;
 
-  /// 한 달 예산. 6개월 추이에 예산선으로 표시한다. null이면 표시하지 않는다.
+  /// 한 달 예산. 6개월 추이에 예산선과 고정 지출 제외 선으로 표시한다.
+  /// null이면 표시하지 않는다.
   final int? budget;
 
   @override
@@ -86,11 +87,15 @@ class _StatsScreenState extends State<StatsScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: SizedBox(
-              height: 200,
+              // 범례가 붙으면 그만큼 높이를 더 준다.
+              height: widget.budget == null ? 200 : 228,
               child: MonthlyLineChart(
                 totals: monthlyTotals(widget.expenses, _month),
                 selectedMonth: _month,
                 budget: widget.budget,
+                variableTotals: widget.budget == null
+                    ? null
+                    : monthlyTotals(variableExpenses(widget.expenses), _month),
               ),
             ),
           ),
