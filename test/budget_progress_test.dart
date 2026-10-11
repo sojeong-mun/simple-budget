@@ -69,6 +69,37 @@ void main() {
     expect(_progressBar(tester).value, 1.0);
   });
 
+  testWidgets('고정 지출(정기 지출 기록)은 예산 사용액에 들어가지 않는다', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HomeScreen(
+          repository: FakeExpenseRepository([
+            _expense('oct1', 300000, DateTime(2026, 10, 3)),
+            Expense(
+              id: 'rent_0',
+              title: '월세',
+              amount: 500000,
+              date: DateTime(2026, 10, 1),
+              createdAt: DateTime(2026, 10, 1),
+              recurringId: 'rent',
+            ),
+          ]),
+          budgetRepository: FakeBudgetRepository(1200000),
+          recurringRepository: FakeRecurringExpenseRepository(),
+          photoStorage: FakePhotoStorage(),
+          initialDay: _october,
+        ),
+      ),
+    );
+
+    expect(find.text('예산 1,200,000원'), findsOneWidget);
+    expect(find.text('· 고정 지출 제외'), findsOneWidget);
+    expect(find.text('25%'), findsOneWidget);
+    expect(find.text('900,000원 남음'), findsOneWidget);
+    // 이번 달 지출 합계에는 고정 지출도 그대로 포함된다.
+    expect(find.text('800,000원'), findsWidgets);
+  });
+
   testWidgets('달을 바꾸면 그 달 지출 기준으로 다시 계산된다', (tester) async {
     await _pumpScreen(tester, budget: 100000);
 

@@ -56,6 +56,9 @@ class Expense {
   /// 정기 지출로 자동 기록된 경우 그 정기 지출의 id. 직접 입력한 지출은 null.
   final String? recurringId;
 
+  /// 정기 지출로 기록된 고정 지출인지. 예산 사용액 계산에서 빠진다.
+  bool get isFixed => recurringId != null;
+
   /// 첨부한 사진들의 저장 이름 (PhotoStorage 기준). 없으면 빈 목록.
   final List<String> photos;
 

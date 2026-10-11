@@ -4,6 +4,8 @@ import 'package:study_app/utils/app_theme.dart';
 import 'package:study_app/utils/formatters.dart';
 
 /// 예산 진행 막대. 예산이 없으면 설정 버튼을 보여준다. 누르면 [onEdit].
+///
+/// [spent]는 고정 지출을 뺀 금액을 넘긴다. 예산은 고정 지출과 별개로 쓰는 돈이다.
 class BudgetProgress extends StatelessWidget {
   const BudgetProgress({
     super.key,
@@ -61,6 +63,13 @@ class BudgetProgress extends StatelessWidget {
                 Text(
                   '예산 ${formatWon(budget)}',
                   style: theme.textTheme.bodyMedium,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  '· 고정 지출 제외',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.hintColor,
+                  ),
                 ),
                 const SizedBox(width: 4),
                 Icon(Icons.edit, size: 14, color: theme.hintColor),
