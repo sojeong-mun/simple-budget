@@ -39,6 +39,7 @@ Future<void> _pumpStats(
   WidgetTester tester,
   List<Expense> expenses, {
   int? budget,
+  bool includeRecurring = true,
 }) {
   // 예산·카테고리·추이가 한 화면에 다 보이도록 테스트 화면을 세로로 길게 만든다.
   tester.view.physicalSize = const Size(800, 1800);
@@ -51,6 +52,7 @@ Future<void> _pumpStats(
         expenses: expenses,
         initialMonth: _october,
         budget: budget,
+        includeRecurring: includeRecurring,
       ),
     ),
   );
@@ -133,27 +135,56 @@ void main() {
 
     final chart = tester.widget<LineChart>(find.byType(LineChart));
     expect(chart.data.extraLinesData.horizontalLines, isEmpty);
-    expect(chart.data.lineBarsData, hasLength(1));
-    expect(find.textContaining('고정 지출 제외'), findsNothing);
   });
 
-  testWidgets('예산이 있으면 고정 지출을 뺀 선과 범례가 함께 보인다', (tester) async {
-    final rent = Expense(
-      id: 'rent_0',
-      title: '월세',
-      amount: 500000,
-      date: DateTime(2026, 10, 1),
-      createdAt: DateTime(2026, 10, 1),
-      recurringId: 'rent',
-    );
-    await _pumpStats(tester, [..._expenses, rent], budget: 100000);
+  group('정기 지출 미포함 예산', () {
+    final withRent = [
+      ..._expenses,
+      Expense(
+        id: 'rent',
+        title: '월세',
+        amount: 50000,
+        date: DateTime(2026, 10, 1),
+        createdAt: DateTime(2026, 10, 1),
+        recurringId: 'r1',
+      ),
+    ];
 
-    final chart = tester.widget<LineChart>(find.byType(LineChart));
-    final [total, variable] = chart.data.lineBarsData;
-    // 마지막 점 = 10월
-    expect(total.spots.last.y, 512000);
-    expect(variable.spots.last.y, 12000);
-    expect(find.text('전체 지출'), findsOneWidget);
-    expect(find.text('고정 지출 제외 (예산 비교)'), findsOneWidget);
+    /// 6개월 추이 그래프의 마지막 점(선택한 달 = 10월) 금액.
+    double octoberPoint(WidgetTester tester) => tester
+        .widget<LineChart>(find.byType(LineChart))
+        .data
+        .lineBarsData
+        .single
+        .spots
+        .last
+        .y;
+
+    testWidgets('미포함이면 6개월 추이에서 정기 지출을 뺀다', (tester) async {
+      await _pumpStats(
+        tester,
+        withRent,
+        budget: 100000,
+        includeRecurring: false,
+      );
+
+      expect(octoberPoint(tester), 12000);
+      expect(find.text('최근 6개월 추이 (정기 지출 제외)'), findsOneWidget);
+      expect(find.text('62,000원'), findsOneWidget); // 월 합계·카테고리는 전체 기준
+    });
+
+    testWidgets('포함이면 6개월 추이에 정기 지출도 들어간다', (tester) async {
+      await _pumpStats(tester, withRent, budget: 100000);
+
+      expect(octoberPoint(tester), 62000);
+      expect(find.text('최근 6개월 추이'), findsOneWidget);
+    });
+
+    testWidgets('예산이 없으면 미포함 설정이어도 전체 금액으로 그린다', (tester) async {
+      await _pumpStats(tester, withRent, includeRecurring: false);
+
+      expect(octoberPoint(tester), 62000);
+      expect(find.text('최근 6개월 추이'), findsOneWidget);
+    });
   });
 }

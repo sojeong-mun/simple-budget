@@ -69,37 +69,6 @@ void main() {
     expect(_progressBar(tester).value, 1.0);
   });
 
-  testWidgets('고정 지출(정기 지출 기록)은 예산 사용액에 들어가지 않는다', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: HomeScreen(
-          repository: FakeExpenseRepository([
-            _expense('oct1', 300000, DateTime(2026, 10, 3)),
-            Expense(
-              id: 'rent_0',
-              title: '월세',
-              amount: 500000,
-              date: DateTime(2026, 10, 1),
-              createdAt: DateTime(2026, 10, 1),
-              recurringId: 'rent',
-            ),
-          ]),
-          budgetRepository: FakeBudgetRepository(1200000),
-          recurringRepository: FakeRecurringExpenseRepository(),
-          photoStorage: FakePhotoStorage(),
-          initialDay: _october,
-        ),
-      ),
-    );
-
-    expect(find.text('예산 1,200,000원'), findsOneWidget);
-    expect(find.text('· 고정 지출 제외'), findsOneWidget);
-    expect(find.text('25%'), findsOneWidget);
-    expect(find.text('900,000원 남음'), findsOneWidget);
-    // 이번 달 지출 합계에는 고정 지출도 그대로 포함된다.
-    expect(find.text('800,000원'), findsWidgets);
-  });
-
   testWidgets('달을 바꾸면 그 달 지출 기준으로 다시 계산된다', (tester) async {
     await _pumpScreen(tester, budget: 100000);
 
@@ -170,6 +139,93 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('예산 해제'), findsNothing);
+  });
+
+  group('정기 지출 포함 여부', () {
+    /// 10월: 직접 입력 30,000원 + 정기 지출 50,000원. 예산 100,000원.
+    Future<FakeBudgetRepository> pumpWithRecurring(
+      WidgetTester tester, {
+      bool includeRecurring = false,
+    }) async {
+      final budgetRepository = FakeBudgetRepository(100000, includeRecurring);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HomeScreen(
+            repository: FakeExpenseRepository([
+              _expense('manual', 30000, DateTime(2026, 10, 3)),
+              Expense(
+                id: 'rent',
+                title: '월세',
+                amount: 50000,
+                date: DateTime(2026, 10, 1),
+                createdAt: DateTime(2026, 10, 1),
+                recurringId: 'r1',
+              ),
+            ]),
+            budgetRepository: budgetRepository,
+            recurringRepository: FakeRecurringExpenseRepository(),
+            photoStorage: FakePhotoStorage(),
+            initialDay: _october,
+          ),
+        ),
+      );
+      return budgetRepository;
+    }
+
+    testWidgets('포함이면 정기 지출까지 합쳐 계산한다', (tester) async {
+      await pumpWithRecurring(tester, includeRecurring: true);
+
+      expect(find.text('80%'), findsOneWidget);
+      expect(find.text('20,000원 남음'), findsOneWidget);
+      expect(find.text('정기 지출 제외'), findsNothing);
+    });
+
+    testWidgets('미포함이면 정기 지출을 빼고 계산하고, 제외 표시가 보인다', (tester) async {
+      await pumpWithRecurring(tester);
+
+      expect(find.text('30%'), findsOneWidget);
+      expect(find.text('70,000원 남음'), findsOneWidget);
+      expect(find.text('정기 지출 제외'), findsOneWidget);
+      expect(find.text('80,000원'), findsOneWidget); // 월 합계는 그대로 전체 금액
+    });
+
+    testWidgets('예산 창에서 스위치를 끄고 저장하면 저장되고 바로 반영된다', (tester) async {
+      final budgetRepository = await pumpWithRecurring(
+        tester,
+        includeRecurring: true,
+      );
+
+      await tester.tap(find.text('예산 100,000원'));
+      await tester.pumpAndSettle();
+      final toggle = find.widgetWithText(SwitchListTile, '정기 지출 포함');
+      expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+
+      await tester.tap(toggle);
+      await tester.pump();
+      await tester.tap(find.text('저장'));
+      await tester.pumpAndSettle();
+
+      expect(budgetRepository.includeRecurring, isFalse);
+      expect(budgetRepository.budget, 100000);
+      expect(find.text('30%'), findsOneWidget);
+    });
+
+    testWidgets('스위치를 바꾸고 취소하면 저장되지 않는다', (tester) async {
+      final budgetRepository = await pumpWithRecurring(
+        tester,
+        includeRecurring: true,
+      );
+
+      await tester.tap(find.text('예산 100,000원'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('정기 지출 포함'));
+      await tester.pump();
+      await tester.tap(find.text('취소'));
+      await tester.pumpAndSettle();
+
+      expect(budgetRepository.includeRecurring, isTrue);
+      expect(find.text('80%'), findsOneWidget);
+    });
   });
 
   group('하루 사용 가능 금액', () {

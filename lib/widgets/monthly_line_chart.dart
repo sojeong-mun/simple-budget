@@ -4,67 +4,25 @@ import 'package:study_app/logic/expense_stats.dart';
 import 'package:study_app/utils/formatters.dart';
 
 /// 월별 지출 선 그래프. [selectedMonth] 점만 크게 강조한다.
-/// 점을 누르면 금액 말풍선이 뜬다.
-///
-/// 예산이 있으면 점선(예산선)과 함께 고정 지출을 뺀 선([variableTotals])을 긋는다.
-/// 예산은 고정 지출을 뺀 금액과 비교하기 때문이다.
+/// 점을 누르면 금액 말풍선이 뜬다. 예산이 있으면 점선(예산선)을 긋는다.
 class MonthlyLineChart extends StatelessWidget {
   const MonthlyLineChart({
     super.key,
     required this.totals,
     required this.selectedMonth,
     this.budget,
-    this.variableTotals,
-  }) : assert(
-         budget == null || variableTotals != null,
-         '예산이 있으면 고정 지출을 뺀 월별 합계도 넘겨야 한다',
-       );
+  });
 
-  /// 고정 지출을 포함한 전체 월별 합계.
   final List<MonthTotal> totals;
   final DateTime selectedMonth;
 
-  /// 한 달 예산. null이면 예산선과 고정 지출 제외 선을 긋지 않는다.
+  /// 한 달 예산. null이면 예산선을 긋지 않는다.
   final int? budget;
-
-  /// 고정 지출을 뺀 월별 합계. [totals]와 같은 달 순서.
-  final List<MonthTotal>? variableTotals;
-
-  static const _totalLabel = '전체 지출';
-  static const _variableLabel = '고정 지출 제외';
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final budget = this.budget;
-    final variableTotals = budget == null ? null : this.variableTotals;
-    final chart = _buildChart(context, budget, variableTotals);
-    if (variableTotals == null) return chart;
-
-    return Column(
-      children: [
-        Expanded(child: chart),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 16,
-          children: [
-            _Legend(color: theme.colorScheme.primary, label: _totalLabel),
-            _Legend(
-              color: theme.colorScheme.tertiary,
-              label: '$_variableLabel (예산 비교)',
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildChart(
-    BuildContext context,
-    int? budget,
-    List<MonthTotal>? variableTotals,
-  ) {
     final colors = Theme.of(context).colorScheme;
+    final budget = this.budget;
     const hidden = AxisTitles(sideTitles: SideTitles(showTitles: false));
 
     // 위쪽 기준: (지출 최대값, 예산) 중 큰 값 + 여유. 전부 0원이면 1로 둔다.
@@ -125,10 +83,7 @@ class MonthlyLineChart extends StatelessWidget {
               getTooltipItems: (spots) => [
                 for (final spot in spots)
                   LineTooltipItem(
-                    variableTotals == null
-                        ? formatWon(spot.y.toInt())
-                        : '${spot.barIndex == 0 ? _totalLabel : _variableLabel} '
-                              '${formatWon(spot.y.toInt())}',
+                    formatWon(spot.y.toInt()),
                     TextStyle(color: colors.onInverseSurface),
                   ),
               ],
@@ -161,50 +116,9 @@ class MonthlyLineChart extends StatelessWidget {
                 },
               ),
             ),
-            if (variableTotals != null)
-              LineChartBarData(
-                spots: [
-                  for (var i = 0; i < variableTotals.length; i++)
-                    FlSpot(i.toDouble(), variableTotals[i].amount.toDouble()),
-                ],
-                isCurved: false,
-                color: colors.tertiary,
-                barWidth: 2,
-                dotData: FlDotData(
-                  getDotPainter: (spot, percent, bar, index) {
-                    final isSelected =
-                        variableTotals[index].month == selectedMonth;
-                    return FlDotCirclePainter(
-                      radius: isSelected ? 4.5 : 3,
-                      color: colors.tertiary,
-                      strokeWidth: isSelected ? 2 : 0,
-                      strokeColor: colors.surface,
-                    );
-                  },
-                ),
-              ),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _Legend extends StatelessWidget {
-  const _Legend({required this.color, required this.label});
-
-  final Color color;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(width: 12, height: 3, color: color),
-        const SizedBox(width: 6),
-        Text(label, style: Theme.of(context).textTheme.labelSmall),
-      ],
     );
   }
 }

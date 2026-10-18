@@ -7,10 +7,6 @@ DateTime monthOf(DateTime date) => DateTime(date.year, date.month);
 int totalAmount(Iterable<Expense> expenses) =>
     expenses.fold(0, (sum, expense) => sum + expense.amount);
 
-/// 고정 지출(정기 지출로 기록된 지출)을 뺀 지출만 고른다. 예산은 이 지출만으로 계산한다.
-List<Expense> variableExpenses(Iterable<Expense> expenses) =>
-    expenses.where((e) => !e.isFixed).toList();
-
 /// [month]와 같은 연·월의 지출만 고른다.
 List<Expense> expensesInMonth(Iterable<Expense> expenses, DateTime month) {
   return expenses

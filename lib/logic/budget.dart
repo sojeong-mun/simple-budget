@@ -1,3 +1,5 @@
+import 'package:study_app/models/expense.dart';
+
 /// 예산 사용 단계.
 enum BudgetLevel {
   /// 80% 미만 사용.
@@ -46,4 +48,14 @@ int daysLeftInMonth(DateTime today) {
 int dailyAllowance({required int remaining, required DateTime today}) {
   if (remaining <= 0) return 0;
   return remaining ~/ daysLeftInMonth(today);
+}
+
+/// 예산 사용액 계산에 넣을 지출.
+/// [includeRecurring]가 false면 정기 지출로 자동 기록된 지출(recurringId 있음)을 뺀다.
+Iterable<Expense> expensesForBudget(
+  Iterable<Expense> expenses, {
+  required bool includeRecurring,
+}) {
+  if (includeRecurring) return expenses;
+  return expenses.where((expense) => expense.recurringId == null);
 }

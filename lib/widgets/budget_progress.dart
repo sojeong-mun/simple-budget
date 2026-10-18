@@ -4,8 +4,6 @@ import 'package:study_app/utils/app_theme.dart';
 import 'package:study_app/utils/formatters.dart';
 
 /// 예산 진행 막대. 예산이 없으면 설정 버튼을 보여준다. 누르면 [onEdit].
-///
-/// [spent]는 고정 지출을 뺀 금액을 넘긴다. 예산은 고정 지출과 별개로 쓰는 돈이다.
 class BudgetProgress extends StatelessWidget {
   const BudgetProgress({
     super.key,
@@ -13,6 +11,7 @@ class BudgetProgress extends StatelessWidget {
     required this.spent,
     required this.onEdit,
     this.today,
+    this.includeRecurring = true,
   });
 
   final int? budget;
@@ -22,6 +21,9 @@ class BudgetProgress extends StatelessWidget {
   /// 오늘. 이번 달을 보고 있을 때만 넘긴다 → 하루 사용 가능 금액을 보여준다.
   /// 지난 달이면 null (남은 날이 없으니 표시하지 않는다).
   final DateTime? today;
+
+  /// 사용액에 정기 지출을 포함했는지. false면 예산 옆에 "정기 지출 제외"를 표시한다.
+  final bool includeRecurring;
 
   @override
   Widget build(BuildContext context) {
@@ -65,14 +67,16 @@ class BudgetProgress extends StatelessWidget {
                   style: theme.textTheme.bodyMedium,
                 ),
                 const SizedBox(width: 4),
-                Text(
-                  '· 고정 지출 제외',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.hintColor,
-                  ),
-                ),
-                const SizedBox(width: 4),
                 Icon(Icons.edit, size: 14, color: theme.hintColor),
+                if (!includeRecurring) ...[
+                  const SizedBox(width: 8),
+                  Text(
+                    '정기 지출 제외',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.hintColor,
+                    ),
+                  ),
+                ],
                 const Spacer(),
                 Text(
                   formatPercent(spent, budget),

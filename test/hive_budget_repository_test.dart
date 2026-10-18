@@ -40,4 +40,26 @@ void main() {
 
     expect(repository.getMonthlyBudget(), isNull);
   });
+
+  test('예전 버전(int 전용 box)에 저장한 예산도 그대로 읽힌다', () async {
+    final oldBox = await Hive.openBox<int>(HiveBudgetRepository.boxName);
+    await oldBox.put('monthlyBudget', 300000);
+    await Hive.close();
+
+    final repository = await HiveBudgetRepository.open();
+
+    expect(repository.getMonthlyBudget(), 300000);
+    expect(repository.getIncludeRecurring(), isFalse);
+  });
+
+  test('정기 지출 포함 여부: 처음에는 미포함, 저장하면 다시 열어도 남아 있다', () async {
+    final repository = await HiveBudgetRepository.open();
+    expect(repository.getIncludeRecurring(), isFalse);
+
+    await repository.setIncludeRecurring(true);
+    await Hive.close();
+    final reopened = await HiveBudgetRepository.open();
+
+    expect(reopened.getIncludeRecurring(), isTrue);
+  });
 }

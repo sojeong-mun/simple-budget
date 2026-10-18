@@ -3,6 +3,7 @@ import 'package:study_app/data/budget_repository.dart';
 import 'package:study_app/data/expense_repository.dart';
 import 'package:study_app/data/photo_storage.dart';
 import 'package:study_app/data/recurring_expense_repository.dart';
+import 'package:study_app/logic/budget.dart';
 import 'package:study_app/logic/expense_summary.dart';
 import 'package:study_app/logic/recurring.dart';
 import 'package:study_app/models/expense.dart';
@@ -53,6 +54,9 @@ class _HomeScreenState extends State<HomeScreen> {
   DateTime get _month => monthOf(_selectedDay);
 
   late int? _budget = widget.budgetRepository.getMonthlyBudget();
+
+  /// 예산 사용액에 정기 지출을 포함할지.
+  late bool _includeRecurring = widget.budgetRepository.getIncludeRecurring();
 
   /// 앱이 백그라운드에서 돌아올 때 알려준다. (자정이 지나 새 회차가 생겼을 수 있다)
   late final AppLifecycleListener _lifecycleListener;
@@ -112,13 +116,20 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _editBudget() async {
-    final result = await showBudgetDialog(context, current: _budget);
+    final result = await showBudgetDialog(
+      context,
+      current: _budget,
+      includeRecurring: _includeRecurring,
+    );
     if (result == null) return; // 취소
 
-    final budget = result == budgetCleared ? null : result;
-    await widget.budgetRepository.setMonthlyBudget(budget);
+    await widget.budgetRepository.setMonthlyBudget(result.amount);
+    await widget.budgetRepository.setIncludeRecurring(result.includeRecurring);
     if (!mounted) return;
-    setState(() => _budget = budget);
+    setState(() {
+      _budget = result.amount;
+      _includeRecurring = result.includeRecurring;
+    });
   }
 
   void _moveMonth(int delta) {
@@ -138,6 +149,7 @@ class _HomeScreenState extends State<HomeScreen> {
           expenses: List.unmodifiable(_expenses),
           initialMonth: _month,
           budget: _budget,
+          includeRecurring: _includeRecurring,
         ),
       ),
     );
@@ -238,6 +250,9 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final monthExpenses = expensesInMonth(_expenses, _month);
     final monthTotal = totalAmount(monthExpenses);
+    final budgetSpent = totalAmount(
+      expensesForBudget(monthExpenses, includeRecurring: _includeRecurring),
+    );
     final isLatestMonth = !_month.isBefore(monthOf(DateTime.now()));
     final dayExpenses = expensesOnDay(monthExpenses, _selectedDay);
 
@@ -264,9 +279,10 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           BudgetProgress(
             budget: _budget,
-            spent: totalAmount(variableExpenses(monthExpenses)),
+            spent: budgetSpent,
             onEdit: _editBudget,
             today: isLatestMonth ? DateUtils.dateOnly(DateTime.now()) : null,
+            includeRecurring: _includeRecurring,
           ),
           const SizedBox(height: 8),
           MonthCalendar(

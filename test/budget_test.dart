@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:study_app/logic/budget.dart';
+import 'package:study_app/models/expense.dart';
 
-BudgetStatus _status(int spent) =>
-    BudgetStatus(budget: 100000, spent: spent);
+BudgetStatus _status(int spent) => BudgetStatus(budget: 100000, spent: spent);
 
 void main() {
   test('남은 금액과 사용 비율', () {
@@ -34,9 +34,38 @@ void main() {
   });
 
   test('dailyAllowance: 남은 예산을 남은 날로 나누고, 남은 예산이 없으면 0', () {
-    expect(dailyAllowance(remaining: 28000, today: DateTime(2026, 10, 4)), 1000);
+    expect(
+      dailyAllowance(remaining: 28000, today: DateTime(2026, 10, 4)),
+      1000,
+    );
     expect(dailyAllowance(remaining: 100, today: DateTime(2026, 10, 1)), 3);
     expect(dailyAllowance(remaining: 0, today: DateTime(2026, 10, 4)), 0);
     expect(dailyAllowance(remaining: -5000, today: DateTime(2026, 10, 4)), 0);
+  });
+
+  test('expensesForBudget: 미포함이면 정기 지출(recurringId 있음)만 뺀다', () {
+    final date = DateTime(2026, 10, 1);
+    final manual = Expense(
+      id: 'm',
+      title: '점심',
+      amount: 9000,
+      date: date,
+      createdAt: date,
+    );
+    final recurring = Expense(
+      id: 'r',
+      title: '월세',
+      amount: 500000,
+      date: date,
+      createdAt: date,
+      recurringId: 'rent',
+    );
+    final expenses = [manual, recurring];
+
+    expect(expensesForBudget(expenses, includeRecurring: true), [
+      manual,
+      recurring,
+    ]);
+    expect(expensesForBudget(expenses, includeRecurring: false), [manual]);
   });
 }

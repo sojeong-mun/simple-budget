@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:study_app/logic/budget.dart';
 import 'package:study_app/logic/expense_stats.dart';
 import 'package:study_app/logic/expense_summary.dart';
 import 'package:study_app/models/expense.dart';
@@ -17,14 +18,17 @@ class StatsScreen extends StatefulWidget {
     required this.expenses,
     required this.initialMonth,
     this.budget,
+    this.includeRecurring = true,
   });
 
   final List<Expense> expenses;
   final DateTime initialMonth;
 
-  /// 한 달 예산. 6개월 추이에 예산선과 고정 지출 제외 선으로 표시한다.
-  /// null이면 표시하지 않는다.
+  /// 한 달 예산. 6개월 추이에 예산선으로 표시한다. null이면 표시하지 않는다.
   final int? budget;
+
+  /// 예산 사용액에 정기 지출을 포함할지. 예산이 있고 false면 6개월 추이에서 정기 지출을 뺀다.
+  final bool includeRecurring;
 
   @override
   State<StatsScreen> createState() => _StatsScreenState();
@@ -43,6 +47,12 @@ class _StatsScreenState extends State<StatsScreen> {
     final total = totalAmount(monthExpenses);
     final categoryTotals = totalsByCategory(monthExpenses);
     final isLatestMonth = !_month.isBefore(monthOf(DateTime.now()));
+    // 6개월 추이는 예산선과 비교하는 그래프 → 예산과 같은 기준(정기 지출 포함 여부)으로 합계를 낸다.
+    final excludeRecurring = widget.budget != null && !widget.includeRecurring;
+    final trendExpenses = expensesForBudget(
+      widget.expenses,
+      includeRecurring: !excludeRecurring,
+    );
 
     return Scaffold(
       appBar: AppBar(title: const Text('통계')),
@@ -83,19 +93,17 @@ class _StatsScreenState extends State<StatsScreen> {
               ),
           ],
           const Divider(height: 32, indent: 16, endIndent: 16),
-          const _SectionTitle('최근 6개월 추이'),
+          _SectionTitle(
+            excludeRecurring ? '최근 6개월 추이 (정기 지출 제외)' : '최근 6개월 추이',
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: SizedBox(
-              // 범례가 붙으면 그만큼 높이를 더 준다.
-              height: widget.budget == null ? 200 : 228,
+              height: 200,
               child: MonthlyLineChart(
-                totals: monthlyTotals(widget.expenses, _month),
+                totals: monthlyTotals(trendExpenses, _month),
                 selectedMonth: _month,
                 budget: widget.budget,
-                variableTotals: widget.budget == null
-                    ? null
-                    : monthlyTotals(variableExpenses(widget.expenses), _month),
               ),
             ),
           ),

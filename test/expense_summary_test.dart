@@ -17,18 +17,6 @@ void main() {
     expect(totalAmount([]), 0);
   });
 
-  test('variableExpenses: 정기 지출로 기록된 고정 지출은 뺀다', () {
-    final rent = Expense(
-      id: 'rent_0',
-      title: '월세',
-      amount: 500000,
-      date: DateTime(2026, 10, 1),
-      createdAt: DateTime(2026, 10, 1),
-      recurringId: 'rent',
-    );
-    expect(variableExpenses([oct3a, rent, oct1]), [oct3a, oct1]);
-  });
-
   test('expensesInMonth: 같은 연·월만 고른다', () {
     final result = expensesInMonth([
       oct3a,
